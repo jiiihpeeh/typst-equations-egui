@@ -4,16 +4,22 @@ use std::ops::{Add, Sub};
 
 use arrayvec::ArrayVec;
 use ecow::{EcoString, EcoVec, eco_format};
+#[cfg(feature = "datetime")]
 use time::error::{Format, InvalidFormatDescription};
+#[cfg(any(feature = "loading", feature = "datetime"))]
 use time::macros::format_description;
-use time::{Month, PrimitiveDateTime, format_description};
+use time::{Month, PrimitiveDateTime};
+#[cfg(any(feature = "loading", feature = "datetime"))]
+use time::format_description;
 
 use crate::World;
 use crate::diag::{HintedStrResult, StrResult, bail};
 use crate::engine::Engine;
 use crate::foundations::{
-    Dict, Duration, Repr, Smart, Str, Value, cast, func, repr, scope, ty,
+    Duration, Repr, Smart, Str, cast, func, repr, scope, ty,
 };
+#[cfg(feature = "loading")]
+use crate::foundations::{Dict, Value};
 
 /// Represents a date, a time, or a combination of both.
 ///
@@ -182,6 +188,7 @@ impl Datetime {
     }
 
     /// Try to parse a dictionary as a TOML date.
+    #[cfg(feature = "loading")]
     pub fn from_toml_dict(dict: &Dict) -> Option<Self> {
         if dict.len() != 1 {
             return None;
@@ -398,23 +405,31 @@ impl Datetime {
         #[default]
         pattern: Smart<DisplayPattern>,
     ) -> StrResult<EcoString> {
-        let pat = |s| format_description::parse_borrowed::<2>(s).unwrap();
-        let result = match pattern {
-            Smart::Auto => match self {
-                Self::Date(date) => date.format(&pat("[year]-[month]-[day]")),
-                Self::Time(time) => time.format(&pat("[hour]:[minute]:[second]")),
-                Self::Datetime(datetime) => {
-                    datetime.format(&pat("[year]-[month]-[day] [hour]:[minute]:[second]"))
-                }
-            },
+        #[cfg(feature = "datetime")]
+        {
+            let pat = |s| format_description::parse_borrowed::<2>(s).unwrap();
+            let result = match pattern {
+                Smart::Auto => match self {
+                    Self::Date(date) => date.format(&pat("[year]-[month]-[day]")),
+                    Self::Time(time) => time.format(&pat("[hour]:[minute]:[second]")),
+                    Self::Datetime(datetime) => {
+                        datetime.format(&pat("[year]-[month]-[day] [hour]:[minute]:[second]"))
+                    }
+                },
 
-            Smart::Custom(DisplayPattern(_, format)) => match self {
-                Self::Date(date) => date.format(&format),
-                Self::Time(time) => time.format(&format),
-                Self::Datetime(datetime) => datetime.format(&format),
-            },
-        };
-        result.map(EcoString::from).map_err(format_time_format_error)
+                Smart::Custom(DisplayPattern(_, format)) => match self {
+                    Self::Date(date) => date.format(&format),
+                    Self::Time(time) => time.format(&format),
+                    Self::Datetime(datetime) => datetime.format(&format),
+                },
+            };
+            result.map(EcoString::from).map_err(format_time_format_error)
+        }
+        #[cfg(not(feature = "datetime"))]
+        {
+            let _ = pattern;
+            bail!("datetime formatting is disabled in this build")
+        }
     }
 
     /// The year if it was specified, or `{none}` for times without a date.
@@ -578,15 +593,26 @@ impl Sub for Datetime {
 }
 
 /// A format in which a datetime can be displayed.
+#[cfg(feature = "datetime")]
 pub struct DisplayPattern(Str, format_description::OwnedFormatItem);
+
+#[cfg(not(feature = "datetime"))]
+pub struct DisplayPattern(Str);
 
 cast! {
     DisplayPattern,
     self => self.0.into_value(),
     v: Str => {
-        let item = format_description::parse_owned::<2>(&v)
-            .map_err(format_time_invalid_format_description_error)?;
-        Self(v, item)
+        #[cfg(feature = "datetime")]
+        {
+            let item = format_description::parse_owned::<2>(&v)
+                .map_err(format_time_invalid_format_description_error)?;
+            Self(v, item)
+        }
+        #[cfg(not(feature = "datetime"))]
+        {
+            Self(v)
+        }
     }
 }
 
@@ -596,6 +622,7 @@ cast! {
 }
 
 /// Format the `Format` error of the time crate in an appropriate way.
+#[cfg(feature = "datetime")]
 fn format_time_format_error(error: Format) -> EcoString {
     match error {
         Format::InvalidComponent(name) => eco_format!("invalid component '{name}'"),
@@ -608,6 +635,7 @@ fn format_time_format_error(error: Format) -> EcoString {
 
 /// Format the `InvalidFormatDescription` error of the time crate in an
 /// appropriate way.
+#[cfg(feature = "datetime")]
 fn format_time_invalid_format_description_error(
     error: InvalidFormatDescription,
 ) -> EcoString {

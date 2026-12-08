@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use comemo::{Track, Tracked, TrackedMut};
 use ecow::EcoVec;
+#[cfg(feature = "parallel")]
 use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator};
 use rustc_hash::FxHashSet;
 use typst_syntax::{FileId, Span};
@@ -49,7 +50,50 @@ impl Engine<'_> {
         }
     }
 
+    /// Runs tasks on the engine serially.
+    #[cfg(not(feature = "parallel"))]
+    pub fn parallelize<P, I, T, U, F>(
+        &mut self,
+        iter: P,
+        f: F,
+    ) -> impl Iterator<Item = U> + use<P, I, T, U, F>
+    where
+        P: IntoIterator<IntoIter = I>,
+        I: Iterator<Item = T>,
+        T: Send,
+        U: Send,
+        F: Fn(&mut Engine, T) -> U + Send + Sync,
+    {
+        let Engine {
+            world, introspector, traced, ref route, library, ..
+        } = *self;
+
+        let work: Vec<T> = iter.into_iter().collect();
+        let mut outputs = Vec::with_capacity(work.len());
+        for value in work {
+            let mut sink = Sink::new();
+            let mut engine = Engine {
+                world,
+                introspector,
+                traced,
+                sink: sink.track_mut(),
+                route: route.clone(),
+                library,
+            };
+            let output = f(&mut engine, value);
+            self.sink.extend(
+                sink.introspections,
+                sink.delayed,
+                sink.warnings,
+                sink.values,
+            );
+            outputs.push(output);
+        }
+        outputs.into_iter()
+    }
+
     /// Runs tasks on the engine in parallel.
+    #[cfg(feature = "parallel")]
     pub fn parallelize<P, I, T, U, F>(
         &mut self,
         iter: P,

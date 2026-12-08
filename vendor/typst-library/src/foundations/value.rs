@@ -485,10 +485,16 @@ impl<'de> Visitor<'de> for ValueVisitor {
 
     fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
         let dict = Dict::deserialize(MapAccessDeserializer::new(map))?;
-        Ok(match Datetime::from_toml_dict(&dict) {
+
+        #[cfg(feature = "loading")]
+        let value = match Datetime::from_toml_dict(&dict) {
             None => dict.into_value(),
             Some(datetime) => datetime.into_value(),
-        })
+        };
+        #[cfg(not(feature = "loading"))]
+        let value = dict.into_value();
+
+        Ok(value)
     }
 }
 

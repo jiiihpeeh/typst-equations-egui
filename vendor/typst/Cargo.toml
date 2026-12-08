@@ -45,6 +45,7 @@ path = "src/lib.rs"
 default = []
 full = [
     "html",
+    "typst-eval/full",
     "typst-layout/full",
     "typst-library/full",
     "typst-realize/full",

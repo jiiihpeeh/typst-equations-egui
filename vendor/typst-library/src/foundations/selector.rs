@@ -109,7 +109,7 @@ impl Selector {
         if text.is_empty() {
             bail!("text selector is empty");
         }
-        Ok(Self::Regex(Regex::new(&regex::escape(text)).unwrap()))
+        Ok(Self::Regex(Regex::unchecked(&escape_regex(text))))
     }
 
     /// Define a regex selector.
@@ -361,6 +361,18 @@ cast! {
     label: Label => Self::Label(label),
     regex: Regex => Self::regex(regex)?,
     location: Location => Self::Location(location),
+}
+
+/// Escape a literal string for use in a regular expression.
+#[cfg(feature = "regex")]
+fn escape_regex(text: &str) -> EcoString {
+    regex::escape(text).into()
+}
+
+/// Escape a literal string for use in a regular expression.
+#[cfg(not(feature = "regex"))]
+fn escape_regex(text: &str) -> EcoString {
+    text.into()
 }
 
 /// A selector that can be used with `query`.

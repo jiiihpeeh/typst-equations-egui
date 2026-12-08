@@ -13,7 +13,8 @@ each crate.
 Changes:
 
 - Added features: `full`, `plugin`, `loading`, `lorem`, `bibliography`,
-  `images`, `raw-highlighting`, `color-management`.
+  `images`, `raw-highlighting`, `color-management`, `color-maps`, `regex`,
+  `parallel`, `datetime`.
 - Made `wasmi`, `ciborium`, `csv`, `serde_json`, `toml`, `lipsum`, `syntect`,
   `two-face` and `moxcms` optional.
 - Gated the `plugin` module, function variant and registration.
@@ -30,6 +31,20 @@ Changes:
   path is compiled out and raw text is emitted unhighlighted.
 - Gated ICC color management (`color-management`): CMYK→sRGB uses a naive
   fallback when disabled.
+- Gated preset color maps (`color-maps`): the `color.map` module is empty when
+  disabled.
+- Gated the regex engine (`regex`): regex selectors and string regex helpers
+  are unavailable, and regex/text show rules are inert when disabled. The
+  `Regex` type remains for source compatibility, but `regex()` returns an
+  error.
+- Gated rayon-based parallel layout (`parallel`): `Engine::parallelize` runs
+  serially instead.
+- Gated datetime formatting and TOML datetime parsing (`datetime`): the
+  `datetime.display()` function reports that formatting is disabled and the
+  `time` format/parse code is dropped. The `loading` feature also gates TOML
+  datetime parsing.
+- Made `regex`, `regex-syntax` and `rayon` optional; image/SVG dependencies are
+  still compiled but linker-collected when unused.
 
 The `full` feature restores upstream behavior and is enabled by
 `typst-equations-egui`'s `full` feature (not the default).
@@ -62,8 +77,13 @@ The `full` feature restores upstream behavior and is enabled by
 
 - Upstream: 0.15.1.
 - Vendored primarily so they resolve the same path `typst-library` types as the
-  other forked crates. Their only changes are path dependencies and exact
-  version pins for the registry Typst crates.
+  other forked crates.
+- `typst-eval` gains a `packages` feature (enabled by `full`): `toml` is
+  optional and package imports report an error when disabled.
+- `typst-realize` no longer depends on the `regex` crate directly; it uses the
+  `RegexMatch` type exposed by `typst-library`.
+- The other changes are path dependencies and exact version pins for the
+  registry Typst crates.
 
 ## Distribution
 

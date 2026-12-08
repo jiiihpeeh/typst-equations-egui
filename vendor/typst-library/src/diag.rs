@@ -252,6 +252,7 @@ where
 /// A variation of [`CollectCombinedResult`] for parallel rayon iterators.
 ///
 /// Needs to be a separate trait because we can't have two blanket impls.
+#[cfg(feature = "parallel")]
 pub trait ParallelCollectCombinedResult {
     type Item;
 
@@ -260,6 +261,7 @@ pub trait ParallelCollectCombinedResult {
         B: FromIterator<Self::Item>;
 }
 
+#[cfg(feature = "parallel")]
 impl<I, T> ParallelCollectCombinedResult for I
 where
     I: rayon::iter::ParallelIterator<Item = SourceResult<T>>,

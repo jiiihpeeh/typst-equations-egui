@@ -10,6 +10,9 @@ use typst_syntax::Spanned;
 use unicode_normalization::UnicodeNormalization;
 use unicode_segmentation::UnicodeSegmentation;
 
+#[cfg(feature = "regex")]
+use regex::Captures;
+
 use crate::diag::{At, SourceResult, StrResult, bail};
 use crate::engine::Engine;
 use crate::foundations::{
@@ -926,8 +929,130 @@ fn match_to_dict((start, text): (usize, &str)) -> Dict {
     }
 }
 
+/// Stub matcher types used when the `regex` feature is disabled. Public string
+/// APIs still compile, but regex construction returns an error and no match can
+/// be produced.
+#[cfg(not(feature = "regex"))]
+#[derive(Debug, Clone)]
+pub struct RegexInner(EcoString);
+
+#[cfg(not(feature = "regex"))]
+impl RegexInner {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn is_match(&self, _text: &str) -> bool {
+        false
+    }
+
+    pub fn find(&self, _text: &str) -> Option<Match> {
+        None
+    }
+
+    pub fn find_at(&self, _text: &str, _start: usize) -> Option<Match> {
+        None
+    }
+
+    pub fn find_iter(&self, _text: &str) -> Matches {
+        Matches
+    }
+
+    pub fn captures(&self, _text: &str) -> Option<Captures> {
+        None
+    }
+
+    pub fn captures_iter(&self, _text: &str) -> CaptureMatches {
+        CaptureMatches
+    }
+
+    pub fn split<'a>(&self, text: &'a str) -> Split<'a> {
+        Split(Some(text))
+    }
+}
+
+#[cfg(feature = "regex")]
+pub type RegexMatch<'a> = regex::Match<'a>;
+
+#[cfg(not(feature = "regex"))]
+pub type RegexMatch<'a> = Match;
+
+#[cfg(not(feature = "regex"))]
+#[derive(Debug, Clone, Copy)]
+pub struct Match;
+
+#[cfg(not(feature = "regex"))]
+impl Match {
+    pub fn start(&self) -> usize {
+        0
+    }
+
+    pub fn end(&self) -> usize {
+        0
+    }
+
+    pub fn as_str(&self) -> &str {
+        ""
+    }
+
+    pub fn range(&self) -> std::ops::Range<usize> {
+        0..0
+    }
+}
+
+#[cfg(not(feature = "regex"))]
+#[derive(Debug, Clone, Copy)]
+pub struct Captures;
+
+#[cfg(not(feature = "regex"))]
+impl Captures {
+    pub fn get(&self, _index: usize) -> Option<Match> {
+        None
+    }
+
+    pub fn iter(&self) -> std::iter::Empty<Option<Match>> {
+        std::iter::empty()
+    }
+}
+
+#[cfg(not(feature = "regex"))]
+pub struct Matches;
+
+#[cfg(not(feature = "regex"))]
+impl Iterator for Matches {
+    type Item = Match;
+
+    fn next(&mut self) -> Option<Match> {
+        None
+    }
+}
+
+#[cfg(not(feature = "regex"))]
+pub struct CaptureMatches;
+
+#[cfg(not(feature = "regex"))]
+impl Iterator for CaptureMatches {
+    type Item = Captures;
+
+    fn next(&mut self) -> Option<Captures> {
+        None
+    }
+}
+
+#[cfg(not(feature = "regex"))]
+pub struct Split<'a>(Option<&'a str>);
+
+#[cfg(not(feature = "regex"))]
+impl<'a> Iterator for Split<'a> {
+    type Item = &'a str;
+
+    fn next(&mut self) -> Option<&'a str> {
+        self.0.take()
+    }
+}
+
 /// Convert regex captures to a dictionary.
-fn captures_to_dict(cap: regex::Captures) -> Dict {
+fn captures_to_dict(cap: Captures) -> Dict {
     let m = cap.get(0).expect("missing first match");
     dict! {
         "start" => m.start(),
@@ -985,14 +1110,39 @@ fn string_is_empty() -> EcoString {
 ///
 /// The numbers 1 to 10.
 /// ```
+#[cfg(feature = "regex")]
 #[ty(scope)]
 #[derive(Debug, Clone)]
 pub struct Regex(regex::Regex);
 
+#[cfg(not(feature = "regex"))]
+#[ty(scope)]
+#[derive(Debug, Clone)]
+pub struct Regex(RegexInner);
+
 impl Regex {
     /// Create a new regular expression.
+    #[cfg(feature = "regex")]
     pub fn new(re: &str) -> StrResult<Self> {
         regex::Regex::new(re).map(Self).map_err(|err| eco_format!("{err}"))
+    }
+
+    /// Create a new regular expression.
+    #[cfg(not(feature = "regex"))]
+    pub fn new(_re: &str) -> StrResult<Self> {
+        bail!("regular expressions are disabled in this build")
+    }
+
+    /// Construct a pattern that is only used for internal literal matching.
+    pub(crate) fn unchecked(re: &str) -> Self {
+        #[cfg(feature = "regex")]
+        {
+            Self(regex::Regex::new(re).expect("invalid internal regex"))
+        }
+        #[cfg(not(feature = "regex"))]
+        {
+            Self(RegexInner(re.into()))
+        }
     }
 }
 
@@ -1021,8 +1171,18 @@ impl Regex {
     }
 }
 
+#[cfg(feature = "regex")]
 impl Deref for Regex {
     type Target = regex::Regex;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+#[cfg(not(feature = "regex"))]
+impl Deref for Regex {
+    type Target = RegexInner;
 
     fn deref(&self) -> &Self::Target {
         &self.0

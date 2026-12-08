@@ -19,8 +19,9 @@ use typst_library::diag::{At, SourceResult, bail, warning};
 use typst_library::engine::Engine;
 use typst_library::foundations::{
     Content, Context, ContextElem, Element, NativeElement, NativeShowRule, Packed,
-    Recipe, RecipeIndex, Selector, SequenceElem, ShowSet, Style, StyleChain, StyledElem,
-    Styles, SymbolElem, Synthesize, Target, TargetElem, Transformation,
+    Recipe, RecipeIndex, RegexMatch as Match, Selector, SequenceElem, ShowSet, Style,
+    StyleChain, StyledElem, Styles, SymbolElem, Synthesize, Target, TargetElem,
+    Transformation,
 };
 use typst_library::introspection::{
     Locatable, LocationKey, SplitLocator, Tag, TagElem, TagFlags, Tagged,
@@ -1352,7 +1353,7 @@ fn find_regex_match_in_str<'a>(
 ) -> Option<RegexMatch<'a>> {
     let mut r = 0;
     let mut revoked = SmallBitSet::new();
-    let mut leftmost: Option<(regex::Match, RecipeIndex, &Recipe)> = None;
+    let mut leftmost: Option<(Match<'_>, RecipeIndex, &Recipe)> = None;
 
     let depth = LazyCell::new(|| styles.recipes().count());
 

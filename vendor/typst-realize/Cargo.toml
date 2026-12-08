@@ -57,9 +57,6 @@ version = "0.5.1"
 version = "0.2.6"
 features = ["serde"]
 
-[dependencies.regex]
-version = "1"
-
 [dependencies.typst-html]
 path = "../typst-html"
 optional = true

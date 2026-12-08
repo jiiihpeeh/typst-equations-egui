@@ -1,14 +1,22 @@
 use comemo::TrackedMut;
-use ecow::{EcoString, eco_format, eco_vec};
+use ecow::{EcoString, eco_vec};
+#[cfg(feature = "packages")]
+use ecow::eco_format;
 use typst_library::World;
 use typst_library::diag::{
-    At, FileError, SourceResult, Trace, Tracepoint, bail, error, warning,
+    At, SourceResult, Trace, Tracepoint, bail, error, warning,
 };
+#[cfg(feature = "packages")]
+use typst_library::diag::FileError;
 use typst_library::engine::Engine;
 use typst_library::foundations::{Binding, Content, Module, PathOrStr, Reflect, Value};
 use typst_syntax::ast::{self, AstNode, BareImportError};
-use typst_syntax::package::{PackageManifest, PackageSpec};
-use typst_syntax::{FileId, RootedPath, Span, VirtualPath, VirtualRoot};
+use typst_syntax::package::PackageSpec;
+#[cfg(feature = "packages")]
+use typst_syntax::package::PackageManifest;
+use typst_syntax::{FileId, RootedPath, Span};
+#[cfg(feature = "packages")]
+use typst_syntax::{VirtualPath, VirtualRoot};
 
 use crate::{Eval, Vm, eval};
 
@@ -260,25 +268,33 @@ fn resolve_package(
     spec: PackageSpec,
     span: Span,
 ) -> SourceResult<(EcoString, FileId)> {
-    // Evaluate the manifest.
-    let manifest_id = RootedPath::new(
-        VirtualRoot::Package(spec.clone()),
-        VirtualPath::new("typst.toml").unwrap(),
-    )
-    .intern();
-    let bytes = engine.world.file(manifest_id).at(span)?;
-    let string = bytes.as_str().map_err(FileError::from).at(span)?;
-    let manifest: PackageManifest = toml::from_str(string)
-        .map_err(|err| eco_format!("package manifest is malformed ({})", err.message()))
-        .at(span)?;
-    manifest.validate(&spec).at(span)?;
+    #[cfg(feature = "packages")]
+    {
+        // Evaluate the manifest.
+        let manifest_id = RootedPath::new(
+            VirtualRoot::Package(spec.clone()),
+            VirtualPath::new("typst.toml").unwrap(),
+        )
+        .intern();
+        let bytes = engine.world.file(manifest_id).at(span)?;
+        let string = bytes.as_str().map_err(FileError::from).at(span)?;
+        let manifest: PackageManifest = toml::from_str(string)
+            .map_err(|err| eco_format!("package manifest is malformed ({})", err.message()))
+            .at(span)?;
+        manifest.validate(&spec).at(span)?;
 
-    // Evaluate the entry point.
-    Ok((
-        manifest.package.name,
-        PathOrStr::Str(manifest.package.entrypoint.into())
-            .resolve(manifest_id)
-            .at(span)?
-            .intern(),
-    ))
+        // Evaluate the entry point.
+        Ok((
+            manifest.package.name,
+            PathOrStr::Str(manifest.package.entrypoint.into())
+                .resolve(manifest_id)
+                .at(span)?
+                .intern(),
+        ))
+    }
+    #[cfg(not(feature = "packages"))]
+    {
+        let _ = (engine, spec);
+        bail!(span, "package imports are not supported in this build")
+    }
 }

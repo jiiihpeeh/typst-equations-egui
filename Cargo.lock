@@ -3913,7 +3913,6 @@ dependencies = [
  "bumpalo",
  "comemo",
  "ecow",
- "regex",
  "typst-html",
  "typst-library",
  "typst-macros",

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Reduced the minimal `release-size` renderer from **9.8 MiB** to **8.3 MiB**
+  (8,666,016 bytes) by feature-gating more of the vendored Typst stack:
+  - Regex selectors and string regex helpers are omitted from the default
+    build. `regex()` returns an error, and regex/text show rules are inert
+    there. Font coverage regexes are ignored.
+  - Preset `color.map` gradients are omitted (the module is empty).
+  - Package manifest parsing, datetime formatting/TOML datetime parsing and
+    rayon-based parallel layout are omitted by default.
+- The CI size budget is now **9 MiB**. Equation geometry and the `full` build
+  are unchanged.
+
 ## 0.3.0 — 2026-12-08
 
 - Added `TypstRenderer::render_png` with `PngOptions` (pixel scale and optional

@@ -34,6 +34,11 @@ resolver = "2"
 name = "typst_eval"
 path = "src/lib.rs"
 
+[features]
+default = []
+full = ["packages"]
+packages = ["dep:toml"]
+
 [dependencies.comemo]
 version = "0.5.1"
 
@@ -53,6 +58,7 @@ version = "2.1"
 
 [dependencies.toml]
 version = "0.8"
+optional = true
 features = [
     "parse",
     "display",

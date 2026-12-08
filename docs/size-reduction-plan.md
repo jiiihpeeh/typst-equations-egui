@@ -1,7 +1,7 @@
 # Size reduction plan: equation-only Typst
 
 Status: proposal, partially implemented. The minimal equation-only build is now
-9.8 MiB; the historical baseline below is kept for context.
+8.3 MiB; the historical baseline below is kept for context.
 
 ## Current baseline
 
@@ -93,9 +93,14 @@ Takeaways:
 - **2026-12-08 — Phase 5b (post-0.2.0):** gated ICC color management behind
   `color-management` with a naive CMYK→sRGB fallback. Minimal `measure`:
   10.0 MiB → **9.8 MiB** (10,253,368 bytes).
-- **Target C (< 10 MiB) reached.** Default and `full` tests/clippy pass, and
-  equation geometry is unchanged. Remaining stretch options are the regex/text
-  stack (~0.7 MiB) and ICU/hyphenation data (higher risk).
+- **2026-12-08 — Phase 5c (post-0.3.0):** gated the regex engine (selectors,
+  string regex helpers and font coverage), preset color maps, rayon-based
+  parallel layout, package manifest parsing and datetime formatting/parsing.
+  Minimal `measure`: 9.8 MiB → **8.3 MiB** (8,666,016 bytes). The CI budget is
+  now **9 MiB**.
+- **Target C (< 10 MiB) reached and exceeded.** Default and `full`
+  tests/clippy pass, and equation geometry is unchanged. Remaining stretch
+  options are ICU/hyphenation data and a math-only layout path (higher risk).
 
 ## Goal
 

@@ -4,14 +4,15 @@ Status after the `v0.3.0` release.
 
 ## Progress
 
-- **Post-0.2.0 size cut:** gated raw syntax highlighting and ICC color
-  management; the minimal renderer is **9.8 MiB**. Details in
+- **Post-0.3.0 size cut:** gated raw syntax highlighting, ICC color management,
+  regex, preset color maps, package manifests, datetime formatting and rayon
+  parallel layout; the minimal renderer is **8.3 MiB**. Details in
   [`size-reduction-plan.md`](size-reduction-plan.md).
 - **Release hygiene done:** Typst/egui dependencies exact-pinned, `Cargo.lock`
   committed, `vendor/NOTICE.md` added, `publish = false` set, and the merged
   `size-reduction` branch deleted.
 - **CI hardening done:** CI now runs full + `equations` clippy/tests, docs with
-  warnings denied, and a Linux release-size **10 MiB size budget** using
+  warnings denied, and a Linux release-size **9 MiB size budget** using
   `scripts/size.sh`.
 - **Frame/SVG parity done:** `frame-backend` forces the direct backend while
   keeping SVG available. A unit test compares size, baseline and vertex count
@@ -33,7 +34,7 @@ Status after the `v0.3.0` release.
 - **Quality:** `0.01pt` curve flattening, 4× MSAA examples, finite-geometry and
   vertex/index checks, large-size coverage.
 - **Size:** minimal renderer-only CLI (`release-size` + `equations` + frame
-  backend) is **9.8 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
+  backend) is **8.3 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
 - **Fork:** four vendored Typst crates (`typst`, `typst-library`,
   `typst-layout`, `typst-realize`), pinned to 0.15.1 with feature gates.
 - **CI:** Linux/macOS/Windows format, clippy, no-default-features check and full
@@ -48,12 +49,12 @@ Status after the `v0.3.0` release.
 
 - [x] **Distribution:** chosen **Git-distributed minimal build + upstreaming**.
   The vendored Typst crates are now direct path dependencies, so a Git consumer
-  actually gets the 9.8 MiB fork rather than upstream Typst. `publish = false`
+  actually gets the 8.3 MiB fork rather than upstream Typst. `publish = false`
   remains until the forks can be upstreamed or published under new names.
 - [x] **Reproducibility:** dependencies exact-pinned, `Cargo.lock` committed,
   `--locked` used in CI.
 - [x] **CI:** fontless check, default/equations clippy/tests, full/SVG tests,
-  all-features parity tests, docs, and a 10 MiB size budget.
+  all-features parity tests, docs, and a 9 MiB size budget.
 - [x] **Defaults:** `default = ["equations"]`; `full` restores upstream + SVG.
 - [x] **Quality parity:** corpus-wide frame/SVG parity test compares size,
   baseline and vertex count.
@@ -69,7 +70,7 @@ Status after the `v0.3.0` release.
 ## Milestone: 0.2.0 “equation-first and reproducible” — met
 
 1. [x] Default build is the equation-only frame backend (11.5 MiB at 0.2.0,
-   now 9.8 MiB).
+   now 8.3 MiB).
 2. [x] Typst fork is exact-pinned and reproducible.
 3. [x] CI covers default/equations, full and all-features, docs and size.
 4. [x] Frame/SVG parity is tested across the corpus.
@@ -104,7 +105,7 @@ Add these steps:
 - A Linux-only size job:
   - build `--profile release-size --no-default-features --features equations
     --example measure`
-  - fail above a small budget, e.g. **10 MiB**
+  - fail above a small budget, e.g. **9 MiB**
   - print exact bytes/MiB
 - Use `--locked` for cargo commands.
 
@@ -172,12 +173,12 @@ fontless minimal build.
   (12.07 MB → 10.52 MB).
 - [x] Gate ICC color management (`moxcms`) behind `color-management`, with a
   naive CMYK→sRGB fallback. **−0.26 MiB** (10.52 MB → 10.25 MB).
-- [x] Result: `measure` is **9.8 MiB (10,253,368 bytes)**, under the 10 MiB
-  target, with default tests/clippy and full-build parity intact.
-- Deferred: regex/string extras (~0.7 MiB) and ICU line-breaking/hyphenation.
-  The regex stack touches the public `str`/selector/show-rule API and is higher
-  risk than the remaining size benefit. ICU trimming still risks non-Latin
-  `text(...)` and multi-line content.
+- [x] Gate regex, preset color maps, package manifests, datetime formatting and
+  rayon parallel layout. **−1.44 MiB** (10.25 MB → 8.67 MB).
+- [x] Result: `measure` is **8.3 MiB (8,666,016 bytes)**, under the 9 MiB
+  budget, with default tests/clippy and full-build parity intact.
+- Deferred: ICU line-breaking/hyphenation and a math-only layout path. Both are
+  higher risk than the remaining size benefit.
 
 ### G. Wasm experiment — P3 — experiment done
 
@@ -205,7 +206,7 @@ fontless minimal build.
 1. **Default build:** `equations` — done.
 2. **Distribution:** Git-distributed minimal with direct vendored path
    dependencies, and upstream feature gates in parallel — done.
-3. **Size stretch:** done; sub-10 MiB reached at 9.8 MiB.
+3. **Size stretch:** done; sub-9 MiB reached at 8.3 MiB.
 4. **Wasm:** experiment completed after 0.2.0; integration deferred.
 
 ## Immediate next actions
@@ -232,6 +233,8 @@ Done after the release:
 10. Gated raw highlighting and ICC color management; reached **9.8 MiB**.
 11. Released `v0.2.1` with the sub-10 MiB build and the wasm experiment notes.
 12. Released `v0.3.0` with SVG/PNG export in every build.
+13. Gated regex, color maps, package manifests, datetime formatting and rayon;
+    reached **8.3 MiB**.
 
 Remaining:
 

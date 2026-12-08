@@ -1006,11 +1006,10 @@ impl Covers {
         match self {
             Self::LatinInCjk => singleton!(
                 Regex,
-                Regex::new(
+                Regex::unchecked(
                     "[^\u{00B7}\u{2013}\u{2014}\u{2018}\u{2019}\
                        \u{201C}\u{201D}\u{2025}-\u{2027}\u{2E3A}]"
                 )
-                .unwrap()
             ),
             Self::Regex(regex) => regex,
         }
@@ -1028,19 +1027,22 @@ cast! {
     "latin-in-cjk" => Covers::LatinInCjk,
 
     regex: Regex => {
-        let ast = regex_syntax::ast::parse::Parser::new().parse(regex.as_str());
-        match ast {
-            Ok(
-                regex_syntax::ast::Ast::ClassBracketed(..)
-                | regex_syntax::ast::Ast::ClassUnicode(..)
-                | regex_syntax::ast::Ast::ClassPerl(..)
-                | regex_syntax::ast::Ast::Dot(..)
-                | regex_syntax::ast::Ast::Literal(..),
-            ) => {}
-            _ => bail!(
-                "coverage regex may only use dot, letters, and character classes";
-                hint: "the regex is applied to each letter individually";
-            ),
+        #[cfg(feature = "regex")]
+        {
+            let ast = regex_syntax::ast::parse::Parser::new().parse(regex.as_str());
+            match ast {
+                Ok(
+                    regex_syntax::ast::Ast::ClassBracketed(..)
+                    | regex_syntax::ast::Ast::ClassUnicode(..)
+                    | regex_syntax::ast::Ast::ClassPerl(..)
+                    | regex_syntax::ast::Ast::Dot(..)
+                    | regex_syntax::ast::Ast::Literal(..),
+                ) => {}
+                _ => bail!(
+                    "coverage regex may only use dot, letters, and character classes";
+                    hint: "the regex is applied to each letter individually";
+                ),
+            }
         }
         Covers::Regex(regex)
     },
