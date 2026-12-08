@@ -75,9 +75,12 @@ Takeaways:
 - **2026-12-08 — Phase 2a:** vendored `typst-library` 0.15.1 and feature-gated
   the plugin runtime, data loaders and `lorem`. Minimal `svg` CLI: 23 MiB →
   **22 MiB**. Full and minimal test suites pass.
-- Remaining heavy reachable code: bibliography/citations, raw syntax
-  highlighting, image decoders, HTML/SVG export and the `typst`/`typst-layout`/
-  `typst-realize` references that keep those features alive.
+- **2026-12-08 — Phase 2b:** vendored `typst-layout`, `typst-realize` and
+  `typst`; gated HTML export, bibliography/citation rules and image layout.
+  Minimal `svg` CLI: 22 MiB → **19 MiB**. Full and minimal tests pass.
+- Remaining heavy reachable code: raw syntax highlighting, remaining image
+  decoders/SVG, regex and text extras, and the SVG round-trip. The next large
+  step is the direct frame backend.
 
 ## Goal
 

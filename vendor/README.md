@@ -12,16 +12,26 @@ each crate.
 
 Changes:
 
-- Added features: `full`, `plugin`, `loading`, `lorem`.
+- Added features: `full`, `plugin`, `loading`, `lorem`, `bibliography`,
+  `images`.
 - Made `wasmi`, `ciborium`, `csv`, `serde_json`, `toml` and `lipsum` optional.
 - Gated the `plugin` module, function variant and registration.
 - Gated the JSON/YAML/TOML/CSV/CBOR/XML/read loading modules and registrations.
 - Gated the `lorem` module and registration.
-- Kept the core `DataSource`/`Load` traits so bibliography, raw text and image
-  types still compile.
+- Gated the `CiteElem`/`BibliographyElem` and `ImageElem` registrations.
+- Kept the core `DataSource`/`Load` traits and element types so quote, reference
+  and figure code still compile.
 
 The `full` feature restores upstream behavior and is enabled by
 `typst-equations-egui`'s default `full-typst` feature.
+
+## typst-layout
+
+- Upstream: `typst-layout` 0.15.1.
+- Added features: `full` (default off), `bibliography`, `images`.
+- Gated the bibliography/citation show rules and the image layout module.
+- This makes bibliography and image decoder code unreachable in minimal builds
+  while keeping the upstream rules in full builds.
 
 ## typst-realize
 

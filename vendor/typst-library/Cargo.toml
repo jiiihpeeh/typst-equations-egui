@@ -36,7 +36,9 @@ path = "src/lib.rs"
 
 [features]
 default = []
-full = ["plugin", "loading", "lorem"]
+full = ["plugin", "loading", "lorem", "bibliography", "images"]
+bibliography = []
+images = []
 plugin = ["dep:wasmi"]
 loading = [
     "dep:ciborium",

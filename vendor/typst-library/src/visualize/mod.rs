@@ -31,6 +31,7 @@ pub(super) fn define(global: &mut Scope) {
     global.define_type::<Gradient>();
     global.define_type::<Tiling>();
     global.define_type::<Stroke>();
+    #[cfg(feature = "images")]
     global.define_elem::<ImageElem>();
     global.define_elem::<LineElem>();
     global.define_elem::<RectElem>();

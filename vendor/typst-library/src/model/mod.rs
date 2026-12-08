@@ -72,7 +72,9 @@ pub fn define(global: &mut Scope, features: &Features) {
     global.define_elem::<FootnoteElem>();
     global.define_elem::<OutlineElem>();
     global.define_elem::<RefElem>();
+    #[cfg(feature = "bibliography")]
     global.define_elem::<CiteElem>();
+    #[cfg(feature = "bibliography")]
     global.define_elem::<BibliographyElem>();
     global.define_elem::<TableElem>();
     global.define_func::<numbering>();
