@@ -242,6 +242,10 @@ upstream Typst + SVG parity/debug path. Use `default-features = false` and
 `TypstRenderer::new(font_bytes)` if you want to supply your own font without the
 bundled STIX face.
 
+The path dependencies are what make a downstream Git dependency use the vendored
+fork. See [`docs/upstreaming.md`](docs/upstreaming.md) for the upstream feature
+plan and `scripts/upstream-diff.sh` for the current patch diffs.
+
 Use the `full` feature for the upstream Typst path and the SVG backend:
 
 ```sh
