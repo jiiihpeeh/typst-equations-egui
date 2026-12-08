@@ -13,6 +13,8 @@ baseline. It does not expose document, page, table or general Typst layout APIs.
 Status: **0.1, experimental**. The API is intentionally small and will change
 with Typst releases. Native targets only for now; wasm is a later experiment.
 
+![typst-equations-egui demo](docs/screenshot.png)
+
 ## Quick start
 
 ```rust
@@ -83,7 +85,7 @@ recompiles Typst.
 ## Pipeline
 
 ```text
-math string
+equation source
   → wrap in a detached Typst source with an auto-sized page
   → typst::compile::<PagedDocument>
   → typst_svg::svg(page)
@@ -96,6 +98,16 @@ math string
 Typst emits glyphs as SVG paths, so there is no font rasterization after
 compilation. SVG coordinates are scaled by `0.75` because usvg works in 96-DPI
 pixels while Typst sizes are in points.
+
+## Visual quality
+
+- Geometry is in egui points, so it follows the UI scale / `pixels_per_point`.
+- Bézier curves are flattened at `0.01pt`; a typical equation uses only a few
+  thousand vertices.
+- The renderer outputs triangle meshes. Anti-aliasing is the backend's job:
+  the examples set `multisampling: 4`. In a 1× screenshot comparison, 8× did
+  not visibly improve edges; it may still help on high-DPI displays.
+- No raster texture or font atlas is used in the default path.
 
 ## What is supported
 
@@ -141,19 +153,35 @@ process-wide `comemo` cache is cleared before each compile sample.
 
 | operation | p50 | p95 |
 | --- | --- | --- |
-| compile + tessellate (cache miss) | ~1.1 ms | ~1.5 ms |
-| cache hit (recolor + shape clone) | ~0.001 ms | ~0.002 ms |
+| compile + tessellate (cache miss) | ~1.2 ms | ~2.1 ms |
+| cache hit (recolor + shape clone) | ~0.002 ms | ~0.003 ms |
 
 Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 
-| binary | includes | size |
-| --- | --- | --- |
-| `basic` / `inline` | renderer + eframe/glow/winit | ~39 MiB |
-| `svg` | renderer only (CLI) | ~31 MiB |
+| binary | includes | `release` | `release-size` |
+| --- | --- | --- | --- |
+| `basic` / `inline` | renderer + eframe/glow/winit | ~39 MiB | ~30 MiB |
+| `svg` | renderer only (CLI) | ~31 MiB | ~23 MiB |
 
 The Typst compiler dominates the binary. Without fat LTO the same examples are
-~45 MiB and ~36 MiB. A wasm build has not been measured; expect a substantial
-module because the compiler is included.
+~45 MiB and ~36 MiB. Most of the remaining size is Typst's own dependencies:
+font shaping, image/PDF decoders, syntax highlighting, ICU data and the
+WebAssembly plugin runtime. Trimming those further would require a custom Typst
+build; this crate already avoids rasterization and the duplicate SVG stack. A
+wasm build has not been measured; expect a substantial module because the
+compiler is included.
+
+For the smallest native binary, use the opt-in size profile:
+
+```sh
+cargo build --profile release-size --example svg
+```
+
+It enables `opt-level = "z"` and `panic = "abort"`, trading some compile speed
+for size. With `panic = "abort"`, a Typst panic terminates the process instead
+of becoming `Error::Panic`; use the default `release` profile if you need the
+panic boundary. Disabling the default `stix` feature also removes the bundled
+~819 KiB math font when you supply your own.
 
 These numbers are a snapshot, not a guarantee. Run
 `cargo test --release -- --ignored --nocapture` and build the examples locally

@@ -58,6 +58,17 @@ fn assert_sane(name: &str, rendered: &RenderedMath) {
         match shape {
             typst_equations_egui::egui::Shape::Mesh(mesh) => {
                 assert!(!mesh.indices.is_empty(), "{name}: empty mesh");
+                assert_eq!(
+                    mesh.indices.len() % 3,
+                    0,
+                    "{name}: index count is not a triangle list"
+                );
+                for &index in &mesh.indices {
+                    assert!(
+                        (index as usize) < mesh.vertices.len(),
+                        "{name}: index {index} out of bounds"
+                    );
+                }
                 for vertex in &mesh.vertices {
                     assert!(
                         vertex.pos.x.is_finite() && vertex.pos.y.is_finite(),
@@ -71,6 +82,10 @@ fn assert_sane(name: &str, rendered: &RenderedMath) {
         }
     }
     assert!(vertices > 0, "{name}: no vertices");
+    assert!(
+        vertices < 50_000,
+        "{name}: unexpectedly dense tessellation ({vertices} vertices)"
+    );
 }
 
 #[test]

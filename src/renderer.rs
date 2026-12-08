@@ -205,6 +205,9 @@ impl TypstRenderer {
     }
 
     /// Render and paint into a `Ui`, centered horizontally.
+    ///
+    /// The returned shapes are raw triangle meshes. Smooth glyph edges require
+    /// anti-aliasing from the rendering backend; the examples enable 4× MSAA.
     pub fn paint(
         &mut self,
         ui: &mut Ui,

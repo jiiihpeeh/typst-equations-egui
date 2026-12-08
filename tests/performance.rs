@@ -27,6 +27,28 @@ fn percentile(samples: &mut [Duration], p: f64) -> Duration {
 }
 
 #[test]
+#[ignore = "geometry measurement; run with --nocapture"]
+fn measure_vertex_counts() {
+    let mut renderer = TypstRenderer::with_stix().expect("STIX");
+    let options = RenderOptions::default();
+    let mut total = 0usize;
+    for formula in FORMULAS {
+        let rendered = renderer.render(formula, &options).expect("render");
+        let vertices = rendered
+            .shapes
+            .iter()
+            .map(|shape| match shape {
+                typst_equations_egui::egui::Shape::Mesh(mesh) => mesh.vertices.len(),
+                _ => 0,
+            })
+            .sum::<usize>();
+        total += vertices;
+        println!("{vertices:>7}  {formula}");
+    }
+    println!("{total:>7}  total");
+}
+
+#[test]
 #[ignore = "performance measurement; run with --release -- --ignored --nocapture"]
 fn measure_compile_and_cache_hit() {
     let mut renderer = TypstRenderer::with_stix().expect("STIX");

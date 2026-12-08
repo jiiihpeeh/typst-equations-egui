@@ -125,6 +125,8 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("typst-equations-egui inline demo")
             .with_inner_size([900.0, 600.0]),
+        // Vector meshes need MSAA for smooth glyph edges.
+        multisampling: 4,
         ..Default::default()
     };
     eframe::run_native(

@@ -28,7 +28,7 @@ impl eframe::App for Demo {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| {
             ui.heading("typst-equations-egui");
-            ui.label("Experimental Typst equations → vector egui meshes");
+            ui.label("Experimental Typst equations -> vector egui meshes");
             ui.add_space(8.0);
             ui.add(
                 egui::TextEdit::multiline(&mut self.math)
@@ -82,6 +82,8 @@ fn main() -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("typst-equations-egui demo")
             .with_inner_size([900.0, 650.0]),
+        // Vector meshes need MSAA for smooth glyph edges.
+        multisampling: 4,
         ..Default::default()
     };
     eframe::run_native(

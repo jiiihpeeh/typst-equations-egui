@@ -23,6 +23,10 @@
 //! package or system-font access. Equation source length, bracket nesting,
 //! tessellated vertex count and the compiled-scene cache are all bounded.
 //!
+//! Curves are flattened at `0.01pt`, but egui does not feather raw triangle
+//! meshes. Enable MSAA in the rendering backend for smooth glyph edges; with
+//! eframe, use `NativeOptions { multisampling: 4, .. }`.
+//!
 //! Status: 0.1, experimental. The public API is small and will evolve with
 //! Typst's own releases.
 

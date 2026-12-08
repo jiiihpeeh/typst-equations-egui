@@ -8,5 +8,9 @@
 - Caller-supplied fonts plus an optional bundled STIX Two Math face.
 - Color-independent compiled-scene cache with entry and memory bounds.
 - Fit-to-width geometry scaling without recompilation.
+- Tighter `0.01pt` curve flattening and MSAA-enabled examples for smooth
+  vector edges.
+- Single `usvg` version shared with Typst, removing a duplicate SVG stack.
+- Opt-in `release-size` profile (`opt-level = "z"`, `panic = "abort"`).
 - Explicit errors for unsupported SVG features, oversized input and panics.
 - Examples for display math, inline math and SVG output.

@@ -13,6 +13,12 @@ const MAX_VERTICES: usize = 1_000_000;
 /// Padding around the cropped geometry, in egui points.
 const PADDING: f32 = 2.0;
 
+/// Flattening tolerance for Bézier curves, in egui points. The lyon default is
+/// `0.1`, which becomes visible on large display equations. At `0.01` a curve
+/// stays well below one physical pixel even on high-DPI screens, while the
+/// extra vertex count is still small for equation-sized geometry.
+const TESSELLATION_TOLERANCE: f32 = 0.01;
+
 /// A color-independent vector scene. Text color is applied when a `Shape` is
 /// produced, so changing themes does not require recompiling Typst.
 #[derive(Clone)]
@@ -195,7 +201,9 @@ impl SceneBuilder {
         };
         let mut buffers = VertexBuffers::<Pos2, u32>::new();
         let mut tessellator = FillTessellator::new();
-        let options = FillOptions::default().with_fill_rule(rule);
+        let options = FillOptions::default()
+            .with_fill_rule(rule)
+            .with_tolerance(TESSELLATION_TOLERANCE);
         let built = tessellator.tessellate_path(
             &path,
             &options,
@@ -234,6 +242,7 @@ impl SceneBuilder {
             usvg::LineJoin::Bevel => lyon_tessellation::LineJoin::Bevel,
         };
         let options = StrokeOptions::default()
+            .with_tolerance(TESSELLATION_TOLERANCE)
             .with_line_width(width.max(0.1))
             .with_line_cap(cap)
             .with_line_join(join)

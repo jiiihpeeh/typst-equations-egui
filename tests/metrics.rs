@@ -58,6 +58,34 @@ fn max_width_does_not_upscale_small_math() {
 }
 
 #[test]
+fn large_display_math_stays_sane() {
+    let mut renderer = TypstRenderer::with_stix().expect("STIX");
+    let options = RenderOptions {
+        size_pt: 96.0,
+        ..Default::default()
+    };
+    let rendered = renderer
+        .render(
+            "delta rho = sqrt((delta V_gamma^2 m_i^2)/V_gamma^4 + (delta m_i^2)/V_gamma^2)",
+            &options,
+        )
+        .expect("render");
+    assert!(rendered.size.x > 400.0);
+    assert!(rendered.size.y > 80.0);
+    assert!(rendered.baseline > 0.0 && rendered.baseline < rendered.size.y);
+
+    let vertices = rendered
+        .shapes
+        .iter()
+        .map(|shape| match shape {
+            typst_equations_egui::egui::Shape::Mesh(mesh) => mesh.vertices.len(),
+            _ => 0,
+        })
+        .sum::<usize>();
+    assert!(vertices > 0 && vertices < 100_000, "{vertices} vertices");
+}
+
+#[test]
 fn display_and_inline_differ_in_layout() {
     let mut renderer = TypstRenderer::with_stix().expect("STIX");
     let display = RenderOptions {
