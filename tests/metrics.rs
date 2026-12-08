@@ -57,6 +57,33 @@ fn max_width_does_not_upscale_small_math() {
     assert!((rendered.size.x - base.size.x).abs() < 0.01);
 }
 
+#[cfg(not(feature = "svg-backend"))]
+#[test]
+fn frame_backend_matches_svg_reference_metrics() {
+    let mut renderer = TypstRenderer::with_stix().expect("STIX");
+    let rendered = renderer
+        .render(
+            "delta rho = sqrt((delta V_gamma^2 m_i^2)/V_gamma^4 + (delta m_i^2)/V_gamma^2)",
+            &RenderOptions::default(),
+        )
+        .expect("render");
+
+    // Values produced by the SVG backend for the same input.
+    assert!((rendered.size.x - 238.9).abs() < 0.2);
+    assert!((rendered.size.y - 76.0).abs() < 0.2);
+    assert!((rendered.baseline - 74.0).abs() < 0.2);
+
+    let vertices = rendered
+        .shapes
+        .iter()
+        .map(|shape| match shape {
+            typst_equations_egui::egui::Shape::Mesh(mesh) => mesh.vertices.len(),
+            _ => 0,
+        })
+        .sum::<usize>();
+    assert_eq!(vertices, 2176);
+}
+
 #[test]
 fn large_display_math_stays_sane() {
     let mut renderer = TypstRenderer::with_stix().expect("STIX");

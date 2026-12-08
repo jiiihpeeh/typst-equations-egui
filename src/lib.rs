@@ -32,6 +32,8 @@
 
 mod engine;
 mod error;
+#[cfg(not(feature = "svg-backend"))]
+mod frame;
 mod renderer;
 mod svg;
 mod world;

@@ -28,6 +28,7 @@ fn renders_the_error_propagation_example() {
     assert!(rendered.size.y > 20.0);
 }
 
+#[cfg(feature = "svg-backend")]
 #[test]
 fn svg_escape_hatch_works() {
     let renderer = TypstRenderer::with_stix().expect("STIX");

@@ -55,6 +55,7 @@ fn clear_cache_drops_everything() {
     assert_eq!(renderer.cache_len(), 0);
 }
 
+#[cfg(feature = "svg-backend")]
 #[test]
 fn svg_rendering_does_not_populate_the_scene_cache() {
     let renderer = TypstRenderer::with_stix().expect("STIX");
