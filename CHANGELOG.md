@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added [`docs/wasm-experiment.md`](docs/wasm-experiment.md): the default
+  equation-only build compiles and runs for `wasm32-unknown-unknown` through a
+  `wasm-bindgen` wrapper (8.8 MiB optimized module, ~8 MiB linear memory,
+  identical geometry to native). Integration is not shipped yet.
+
 ## 0.2.0 — 2026-12-08
 
 - Equation-only build is now the default (`equations`); `full` opts into the

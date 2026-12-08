@@ -8,7 +8,8 @@ the full build uses Typst's SVG output. There is no browser, web view, KaTeX or
 rasterized preview in the default path.
 
 Status: **0.2, experimental**. The API is intentionally small and will change
-with Typst releases. Native targets only for now; wasm is a later experiment.
+with Typst releases. Native is the supported target; a wasm build has been
+measured experimentally (see [`docs/wasm-experiment.md`](docs/wasm-experiment.md)).
 See [`docs/continuation-plan.md`](docs/continuation-plan.md) for the next
 milestones and distribution decisions.
 
@@ -167,7 +168,10 @@ These are equation-rendering limitations, not a document-engine roadmap.
 - `max_width` scales the final vector geometry; it does not re-wrap or
   line-break a formula.
 - Compilation is synchronous and cached. There is no async/worker API yet.
-- Native only for now; wasm has not been measured.
+- Native is the supported target. The equation path also builds and runs for
+  `wasm32-unknown-unknown` through a `wasm-bindgen` wrapper (8.8 MiB optimized
+  module, ~8 MiB linear memory in the experiment); no browser or worker
+  integration ships yet. See [`docs/wasm-experiment.md`](docs/wasm-experiment.md).
 - `render_svg` requires the `svg-backend` feature; without it, the method returns
   `Error::Unsupported`.
 
@@ -206,8 +210,9 @@ The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,
 plugin, general-loader and SVG stacks from the equation path. The remaining size
 is mostly core Typst, font shaping, ICU text data, raw syntax highlighting and
-the standard library. A wasm build has not been measured; expect a substantial
-module because the compiler is included.
+the standard library. A wasm build of the equation-only path was measured after
+0.2.0: 8.8 MiB optimized module and ~8 MiB linear memory under Node; see
+[`docs/wasm-experiment.md`](docs/wasm-experiment.md).
 
 The default build is equation-only. The smallest renderer-only CLI uses the
 opt-in size profile:

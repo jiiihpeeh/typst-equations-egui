@@ -32,6 +32,9 @@ Status after the `v0.2.0` release (`main` at `f15d3f1`).
   `typst-layout`, `typst-realize`), pinned to 0.15.1 with feature gates.
 - **CI:** Linux/macOS/Windows format, clippy, no-default-features check and full
   tests pass. The latest `main` run is green.
+- **Wasm experiment done:** the default equation path builds and runs for
+  `wasm32-unknown-unknown` via `wasm-bindgen`; the optimized module is 8.8 MiB
+  and linear memory settles at ~8 MiB. See `docs/wasm-experiment.md`.
 - **Scope:** README now separates equation-only scope/non-goals from real
   equation-rendering limitations.
 
@@ -169,11 +172,15 @@ Only if size is a hard requirement and quality stays intact:
 
 Gate each change with corpus/parity/screenshot checks and a size measurement.
 
-### G. Optional wasm experiment — P3
+### G. Wasm experiment — P3 — experiment done
 
-- Build the `equations`/frame path for `wasm32-unknown-unknown`.
-- Measure wasm size, compile time and memory.
-- Document results; do not block native releases.
+- [x] Build the `equations`/frame path for `wasm32-unknown-unknown` and run it
+  through a `wasm-bindgen` Node harness.
+- [x] Measure size, compile time and memory; results are in
+  [`wasm-experiment.md`](wasm-experiment.md) (8.8 MiB optimized module, ~8 MiB
+  linear memory, geometry identical to native).
+- Remaining integration work (JS/browser wrapper, worker-friendly API, CI) is
+  deferred; it does not block native releases.
 
 ## Risks
 
@@ -192,7 +199,7 @@ Gate each change with corpus/parity/screenshot checks and a size measurement.
 2. **Distribution:** Git-distributed minimal with direct vendored path
    dependencies, and upstream feature gates in parallel — done.
 3. **Size stretch:** deferred; 11.5 MiB meets the current target.
-4. **Wasm:** after the 0.2.0 release.
+4. **Wasm:** experiment completed after 0.2.0; integration deferred.
 
 ## Immediate next actions
 
@@ -206,7 +213,7 @@ Done:
 6. Replace `[patch.crates-io]` with self-contained path dependencies for Git
    distribution.
 
-Done for the release:
+Done after the release:
 
 7. Tagged and published [`v0.2.0`](https://github.com/jiiihpeeh/typst-equations-egui/releases/tag/v0.2.0).
 8. Verified a fresh downstream consumer using
@@ -214,8 +221,10 @@ Done for the release:
    vendored `typst*` crates from the Git checkout, and the renderer produced
    geometry (`a^2 + b^2 = c^2` → `124.9×24.9 pt`, baseline `22.9 pt`, 640
    vertices).
+9. Measured the wasm32 build; see `docs/wasm-experiment.md`.
 
 Remaining:
 
 1. Optionally prepare upstream Typst feature-gate patches.
-2. Optional sub-10 MiB stretch and wasm.
+2. Optional sub-10 MiB stretch.
+3. If wasm integration becomes a goal: JS/browser wrapper, worker API and CI.
