@@ -132,11 +132,18 @@ highlighting or general data loading.
 
 ### Phase 1 — fork structure (1 day)
 
-- Vendor only the Typst crates that need changes, pinned to 0.15.1:
+- Vendor the Typst crates that need changes or must agree on the same
+  `typst-library` types, pinned to 0.15.1:
+  - `vendor/typst/`
   - `vendor/typst-library/`
-  - `vendor/typst-realize/` (Phase 3)
-  - possibly `vendor/typst-layout/` (Phase 5)
-- Wire them with `[patch.crates-io]`.
+  - `vendor/typst-layout/`
+  - `vendor/typst-realize/`
+  - `vendor/typst-eval/`
+  - `vendor/typst-html/` (full builds)
+  - `vendor/typst-svg/` (full builds)
+- Wire them with **direct path dependencies**. `[patch.crates-io]` is ignored in
+  dependency manifests, so path deps are what make a downstream Git dependency
+  use the minimal fork.
 - Add a `full` feature that preserves upstream behavior and an `equations`
   feature that enables the minimal configuration.
 - Keep minimal diffs and a `vendor/README.md` with the upstream version and a
@@ -219,13 +226,17 @@ maintenance commitment. Only pursue if the target is below 8 MiB.
 
 ## Distribution and publishing
 
-A `[patch.crates-io]` fork works for this workspace, but **it does not carry over
-to crates.io**: `cargo publish` resolves normal versioned dependencies for
-consumers, so a fork-based minimal build is not publishable as-is. Options:
+The chosen distribution is a **Git-distributed minimal build with direct path
+dependencies**. Path dependencies inside the repository are resolved by Cargo for
+downstream Git consumers, so they get the same equation-only fork.
 
-1. **Workspace/git-only minimal build.** Publish the normal upstream-Typst
-   version; keep the fork for apps that build from source. Lowest effort, but
-   crates.io consumers do not get the smaller binary.
+It is still **not publishable to crates.io as-is**: `cargo publish` does not
+allow the path dependencies, and fork-only features do not exist in the
+crates.io Typst releases. Options for a future published build:
+
+1. **Git-only minimal build.** Keep the fork for apps that depend on the Git
+   revision; optionally publish a full upstream-compatible variant separately.
+   Lowest effort, but crates.io consumers do not get the smaller binary.
 2. **Publish the patched crates under new names** (for example
    `typst-equations-library`, `typst-equations-realize`) with Apache-2.0
    attribution and a clear "minimal fork of Typst" description, then depend on
@@ -243,12 +254,19 @@ crates.io release of the minimal build.
 
 ```text
 vendor/
+  typst/
   typst-library/
+  typst-layout/
   typst-realize/
+  typst-eval/
+  typst-html/
+  typst-svg/
   README.md          # upstream version, patch list, license
+  NOTICE.md
 ```
 
-- Use `[patch.crates-io]` to point at the vendored crates.
+- Use direct path dependencies between the vendored crates and from the root
+  package.
 - Keep changes feature-gated and as small as possible.
 - Track upstream Typst releases with one fork branch per release; rebase the
   patches rather than merging arbitrary upstream changes.

@@ -35,72 +35,36 @@ Status after the size-reduction merge (`main` at `443006f`).
 - **Scope:** README now separates equation-only scope/non-goals from real
   equation-rendering limitations.
 
-## Review findings
+## Review findings (resolved)
 
-### 1. crates.io publication is currently blocked
+- [x] **Distribution:** chosen **Git-distributed minimal build + upstreaming**.
+  The vendored Typst crates are now direct path dependencies, so a Git consumer
+  actually gets the 11.5 MiB fork rather than upstream Typst. `publish = false`
+  remains until the forks can be upstreamed or published under new names.
+- [x] **Reproducibility:** dependencies exact-pinned, `Cargo.lock` committed,
+  `--locked` used in CI.
+- [x] **CI:** fontless check, default/equations clippy/tests, full/SVG tests,
+  all-features parity tests, docs, and a 12 MiB size budget.
+- [x] **Defaults:** `default = ["equations"]`; `full` restores upstream + SVG.
+- [x] **Quality parity:** corpus-wide frame/SVG parity test compares size,
+  baseline and vertex count.
+- [x] **Attribution/branch hygiene:** `vendor/NOTICE.md` added; merged branch
+  deleted.
 
-`cargo publish --dry-run` fails:
+### Remaining gaps
 
-```text
-package `typst-equations-egui` depends on `typst` with feature `full`
-but `typst` does not have that feature
-```
+- crates.io publication still requires either upstreamed Typst feature gates or
+  renamed fork crates. This is accepted for the current Git-distributed phase.
+- `cargo publish` remains intentionally disabled.
 
-Reasons:
+## Milestone: 0.2.0 “equation-first and reproducible” — met
 
-- `[patch.crates-io]` only applies to this workspace; it is stripped from the
-  published manifest.
-- Fork-only features (`typst/full`, `typst-library/full`, etc.) do not exist in
-  the crates.io releases.
-- The minimal build therefore cannot be published as-is.
-
-This is a **product decision**, not a code bug. Options are in the distribution
-section below. Until decided, the crate should not be published.
-
-### 2. Reproducibility is weaker than it should be
-
-- `Cargo.lock` is gitignored.
-- Typst crates use caret versions (`"0.15.1"`), while the vendored copies are
-  exactly 0.15.1.
-- A future 0.15.x release could resolve incompatible transitive Typst crates.
-
-### 3. CI does not test the feature users care about most
-
-- CI checks `cargo check --no-default-features --lib`, but does not run
-  `cargo test --no-default-features --features equations`.
-- CI does not run the minimal clippy target, docs build, or a size budget.
-- CI runs only the default/full feature set for tests.
-
-### 4. Default features are still “full renderer”
-
-`default = ["stix", "full-typst", "svg-backend"]` gives the 23–31 MiB build.
-The equation-only 11.5 MiB build requires explicit opt-in. For an
-equation-only crate, that should be reversed.
-
-### 5. Quality parity is verified only on one demo equation
-
-The frame and SVG backends match exactly on the demo and the corpus renders
-finite geometry, but there is no automated corpus-wide parity check between the
-two backends.
-
-### 6. Licensing/attribution and branch hygiene
-
-- Vendored crates have `LICENSE-APACHE`, and `vendor/README.md` documents the
-  changes, but there is no explicit `NOTICE` for the Typst modifications.
-- The merged `size-reduction` branch still exists locally and remotely.
-
-## Recommended next milestone: 0.2.0 “equation-first and reproducible”
-
-Acceptance criteria:
-
-1. Default build is the equation-only frame backend (11.5 MiB class).
-2. Typst fork is exact-pinned and reproducible (`Cargo.lock` committed,
-   `--locked` CI).
-3. CI tests **both** the default/equations build and the full feature set, plus
-   docs and a size budget.
-4. Frame/SVG parity is tested across the whole corpus.
-5. Vendored Typst attribution is explicit.
-6. Publication strategy is decided and accidental publishing is prevented.
+1. [x] Default build is the equation-only frame backend (11.5 MiB class).
+2. [x] Typst fork is exact-pinned and reproducible.
+3. [x] CI covers default/equations, full and all-features, docs and size.
+4. [x] Frame/SVG parity is tested across the corpus.
+5. [x] Vendored Typst attribution is explicit.
+6. [x] Git distribution is self-contained; publishing is explicitly disabled.
 
 ## Workstreams (recommended order)
 
@@ -166,34 +130,30 @@ svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
 - Bump to `0.2.0` and update README/size table/changelog.
 - Document that the full build is a parity/debug option, not the product.
 
-### E. Distribution decision — P0/P1 (decision + 1–2 days)
+### E. Distribution decision — chosen: Git-distributed minimal + upstreaming
 
-Options:
+The chosen approach is **option 1**:
 
-1. **Git/workspace distribution only.**
-   - Minimal fork stays in-repo; users depend on a git revision.
-   - Optionally publish an upstream-compatible full build separately.
-   - Lowest effort; no crates.io minimal build.
+- The minimal fork stays in this repository and is distributed via a Git
+  dependency.
+- Vendored Typst crates are now **direct path dependencies**, not
+  `[patch.crates-io]` entries. This matters because Cargo ignores `[patch]` in
+  dependencies; path dependencies inside the Git repository are what make a
+  downstream Git consumer use the minimal fork.
+- `publish = false` keeps the crate off crates.io.
+- In parallel, the feature gates can be proposed upstream. If Typst accepts
+  them, drop the fork and publish normally.
 
-2. **Upstream the feature gates.**
-   - Open Typst PRs for `typst-library` (plugins/loaders/bibliography/images),
-     `typst-layout` rules and `typst-realize` HTML/bibliography.
-   - If accepted, delete the fork and publish normally.
-   - Best long-term, uncertain timeline.
+A downstream dependency looks like:
 
-3. **Publish renamed fork crates.**
-   - e.g. `typst-equations-library`, `typst-equations-layout`, etc.
-   - Rewrite dependency/lib names and maintain multiple published derivatives.
-   - Publishable but heavy maintenance and confusing for users.
+```toml
+[dependencies]
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.0" }
+```
 
-Recommendation:
-
-- Treat the minimal build as **git-distributed** for now.
-- Pursue upstream feature flags in parallel.
-- Only publish the full upstream-compatible variant to crates.io if a crates.io
-  presence is required; do not publish a broken/full-size package under the
-  minimal name.
-- Keep `publish = false` until one of these is chosen.
+Use `features = ["full"]` for the upstream + SVG path, or
+`default-features = false` with `TypstRenderer::new(font_bytes)` for a
+fontless minimal build.
 
 ### F. Optional sub-10 MiB stretch — P2
 
@@ -226,17 +186,13 @@ Gate each change with corpus/parity/screenshot checks and a size measurement.
 | Vendored code licensing | Apache-2.0 LICENSE + explicit NOTICE + vendor README |
 | CI time grows | Keep the size job Linux-only; use rust-cache |
 
-## Decisions needed
+## Decisions (resolved)
 
-1. **Default build:** switch to `equations` for 0.2.0?
-   Recommendation: yes.
-2. **Distribution:** git-only minimal + upstream attempt, or publish renamed
-   forks?
-   Recommendation: git-only now, upstream in parallel, revisit publishing later.
-3. **Size stretch:** stop at 11.5 MiB, or pursue <10 MiB?
-   Recommendation: stop until release hygiene/parity are done; then decide.
-4. **Wasm:** now or after 0.2.0?
-   Recommendation: after 0.2.0.
+1. **Default build:** `equations` — done.
+2. **Distribution:** Git-distributed minimal with direct vendored path
+   dependencies, and upstream feature gates in parallel — done.
+3. **Size stretch:** deferred; 11.5 MiB meets the current target.
+4. **Wasm:** after the 0.2.0 release.
 
 ## Immediate next actions
 
@@ -245,8 +201,13 @@ Done:
 1. Commit `Cargo.lock`, exact-pin dependencies, add `vendor/NOTICE.md`.
 2. Add the `equations` test/clippy/docs/size CI steps with `--locked`.
 3. Delete the merged branch.
+4. Switch defaults to `equations` and bump to `0.2.0`.
+5. Add frame/SVG corpus parity.
+6. Replace `[patch.crates-io]` with self-contained path dependencies for Git
+   distribution.
 
 Remaining:
 
-1. Decide distribution.
-2. Revisit the optional sub-10 MiB stretch and wasm.
+1. Tag/release `v0.2.0` and verify a downstream Git dependency.
+2. Optionally prepare upstream Typst feature-gate patches.
+3. Optional sub-10 MiB stretch and wasm.

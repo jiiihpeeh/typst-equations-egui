@@ -226,6 +226,22 @@ This minimal path uses vendored, feature-gated Typst crates. It is not
 publishable to crates.io as-is; see `docs/continuation-plan.md` and
 `docs/size-reduction-plan.md` for the distribution options.
 
+## Distribution
+
+The crate is currently distributed from this Git repository, not crates.io. The
+vendored Typst crates are direct path dependencies inside the repository, so a
+Git dependency uses the same equation-only fork:
+
+```toml
+[dependencies]
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.0" }
+```
+
+The default features are equation-only. Add `features = ["full"]` for the
+upstream Typst + SVG parity/debug path. Use `default-features = false` and
+`TypstRenderer::new(font_bytes)` if you want to supply your own font without the
+bundled STIX face.
+
 Use the `full` feature for the upstream Typst path and the SVG backend:
 
 ```sh

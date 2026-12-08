@@ -65,32 +65,32 @@ features = ["serde"]
 version = "2.1"
 
 [dependencies.typst-eval]
-version = "0.15.1"
+path = "../typst-eval"
 
 [dependencies.typst-html]
-version = "0.15.1"
+path = "../typst-html"
 optional = true
 
 [dependencies.typst-layout]
-version = "0.15.1"
+path = "../typst-layout"
 
 [dependencies.typst-library]
-version = "0.15.1"
+path = "../typst-library"
 
 [dependencies.typst-macros]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-realize]
-version = "0.15.1"
+path = "../typst-realize"
 
 [dependencies.typst-syntax]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-timing]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-utils]
-version = "0.15.1"
+version = "=0.15.1"
 
 [lints.clippy]
 blocks_in_conditions = "allow"

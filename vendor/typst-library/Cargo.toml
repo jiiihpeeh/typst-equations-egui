@@ -245,19 +245,19 @@ default-features = false
 version = "2"
 
 [dependencies.typst-assets]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-macros]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-syntax]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-timing]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-utils]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.unicode-math-class]
 version = "0.1"

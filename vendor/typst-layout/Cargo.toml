@@ -108,22 +108,22 @@ features = [
 version = "0.25.0"
 
 [dependencies.typst-assets]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-library]
-version = "0.15.1"
+path = "../typst-library"
 
 [dependencies.typst-macros]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-syntax]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-timing]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.typst-utils]
-version = "0.15.1"
+version = "=0.15.1"
 
 [dependencies.unicode-bidi]
 version = "0.3.18"

@@ -27,7 +27,7 @@ Changes:
   and figure code still compile.
 
 The `full` feature restores upstream behavior and is enabled by
-`typst-equations-egui`'s default `full-typst` feature.
+`typst-equations-egui`'s `full` feature (not the default).
 
 ## typst-layout
 
@@ -40,16 +40,33 @@ The `full` feature restores upstream behavior and is enabled by
 ## typst-realize
 
 - Upstream: `typst-realize` 0.15.1.
-- Added features: `html` (default off).
-- Gated the three HTML-specific checks and made `typst-html` optional.
+- Added features: `full` (default off), `html`, `bibliography`.
+- Gated the HTML-specific checks and cite grouping.
+- Made `typst-html` optional.
 
 ## typst
 
 - Upstream: `typst` 0.15.1.
-- Added feature: `html` (default off), which enables `typst-html` and
-  `typst-realize/html`.
+- Added features: `full` (default off) and `html`.
+- `full` enables upstream features on the vendored library/layout/realize
+  crates; HTML is gated behind `html`.
 - When HTML is off, the routine table uses an empty `html` module, no MathML
   body and an identity span-fill function.
+
+## typst-eval, typst-html, typst-svg
+
+- Upstream: 0.15.1.
+- Vendored primarily so they resolve the same path `typst-library` types as the
+  other forked crates. Their only changes are path dependencies and exact
+  version pins for the registry Typst crates.
+
+## Distribution
+
+All vendored Typst crates are wired with **direct path dependencies** from the
+root package and from each other. `[patch.crates-io]` is not used because Cargo
+ignores patches in dependency manifests; path dependencies are what make a
+downstream Git dependency use the minimal fork. The root package has
+`publish = false`.
 
 ## Maintenance
 
