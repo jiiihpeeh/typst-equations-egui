@@ -6,6 +6,13 @@ use tiny_skia_path::{Path as SkPath, Transform};
 
 use crate::error::Error;
 
+/// Upper bound on tessellated vertices per formula. This keeps a pathological
+/// expression from allocating unbounded memory before it is rejected.
+const MAX_VERTICES: usize = 1_000_000;
+
+/// Padding around the cropped geometry, in egui points.
+const PADDING: f32 = 2.0;
+
 /// A color-independent vector scene. Text color is applied when a `Shape` is
 /// produced, so changing themes does not require recompiling Typst.
 #[derive(Clone)]
@@ -13,6 +20,8 @@ pub(crate) struct Scene {
     vertices: Vec<egui::epaint::Vertex>,
     indices: Vec<u32>,
     pub(crate) size: Vec2,
+    /// Distance from the top of the cropped scene to the math baseline.
+    pub(crate) baseline: f32,
 }
 
 impl Scene {
@@ -34,36 +43,65 @@ impl Scene {
         };
         vec![Shape::mesh(mesh)]
     }
+
+    /// Approximate heap usage, used by the renderer's LRU cache.
+    pub(crate) fn byte_size(&self) -> usize {
+        self.vertices.len() * std::mem::size_of::<egui::epaint::Vertex>()
+            + self.indices.len() * std::mem::size_of::<u32>()
+    }
 }
 
-pub(crate) fn svg_to_scene(svg: &str, scale: f32) -> Result<Scene, Error> {
+/// Convert Typst's SVG output into a color-independent egui scene.
+///
+/// `scale` converts SVG pixels (96 DPI) to egui points; Typst sizes are in
+/// points, so callers use `0.75`. `baseline` is the Typst frame baseline in
+/// points, measured from the top of the page.
+pub(crate) fn svg_to_scene(svg: &str, scale: f32, baseline: f32) -> Result<Scene, Error> {
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default())
         .map_err(|error| Error::Svg(error.to_string()))?;
     let page = Vec2::new(tree.size().width() * scale, tree.size().height() * scale);
     let mut scene = SceneBuilder::new();
     for node in tree.root().children() {
-        walk(node, 1.0, page, scale, &mut scene);
+        walk(node, 1.0, page, scale, &mut scene)?;
     }
-    scene.finish()
+    scene.finish(baseline)
 }
 
-fn walk(node: &usvg::Node, opacity: f32, page: Vec2, scale: f32, scene: &mut SceneBuilder) {
+fn walk(
+    node: &usvg::Node,
+    opacity: f32,
+    page: Vec2,
+    scale: f32,
+    scene: &mut SceneBuilder,
+) -> Result<(), Error> {
+    if scene.too_complex {
+        return Ok(());
+    }
+
     match node {
         usvg::Node::Group(group) => {
+            if group.clip_path().is_some() {
+                return Err(Error::Unsupported("clip path".to_string()));
+            }
+            if group.mask().is_some() {
+                return Err(Error::Unsupported("mask".to_string()));
+            }
+            if !group.filters().is_empty() {
+                return Err(Error::Unsupported("filter".to_string()));
+            }
+
             let opacity = opacity * group.opacity().get();
-            // Clip paths, masks and filters are intentionally not implemented
-            // in 0.1. Typst math produced by this crate does not use them.
             for child in group.children() {
-                walk(child, opacity, page, scale, scene);
+                walk(child, opacity, page, scale, scene)?;
             }
         }
         usvg::Node::Path(path) => {
             if !path.is_visible() {
-                return;
+                return Ok(());
             }
             let transform = path.abs_transform();
             let Some(data) = path.data().clone().transform(scaled(transform, scale)) else {
-                return;
+                return Ok(());
             };
             let bounds = data.bounds();
             let fill = path.fill();
@@ -75,10 +113,11 @@ fn walk(node: &usvg::Node, opacity: f32, page: Vec2, scale: f32, scene: &mut Sce
                 && bounds.width() >= page.x * 0.995
                 && bounds.height() >= page.y * 0.995
             {
-                return;
+                return Ok(());
             }
 
             if let Some(fill) = fill {
+                check_paint(fill.paint(), "fill")?;
                 let rule = match fill.rule() {
                     usvg::FillRule::NonZero => lyon_tessellation::FillRule::NonZero,
                     usvg::FillRule::EvenOdd => lyon_tessellation::FillRule::EvenOdd,
@@ -87,6 +126,7 @@ fn walk(node: &usvg::Node, opacity: f32, page: Vec2, scale: f32, scene: &mut Sce
             }
 
             if let Some(stroke) = stroke {
+                check_paint(stroke.paint(), "stroke")?;
                 let sx = (transform.sx * transform.sx + transform.ky * transform.ky).sqrt();
                 let sy = (transform.kx * transform.kx + transform.sy * transform.sy).sqrt();
                 let width = stroke.width().get() * scale * (sx + sy) * 0.5;
@@ -101,9 +141,25 @@ fn walk(node: &usvg::Node, opacity: f32, page: Vec2, scale: f32, scene: &mut Sce
             }
         }
         // Typst's SVG output outlines text into paths. If a future version
-        // emits a text or image node, skip it rather than silently producing
-        // a broken preview.
-        usvg::Node::Text(_) | usvg::Node::Image(_) => {}
+        // emits text or image nodes, reject the render rather than silently
+        // producing an incomplete preview.
+        usvg::Node::Text(_) => {
+            return Err(Error::Unsupported("text node".to_string()));
+        }
+        usvg::Node::Image(_) => {
+            return Err(Error::Unsupported("image node".to_string()));
+        }
+    }
+    Ok(())
+}
+
+fn check_paint(paint: &usvg::Paint, role: &str) -> Result<(), Error> {
+    match paint {
+        usvg::Paint::Color(_) => Ok(()),
+        usvg::Paint::LinearGradient(_) | usvg::Paint::RadialGradient(_) => {
+            Err(Error::Unsupported(format!("{role} gradient")))
+        }
+        usvg::Paint::Pattern(_) => Err(Error::Unsupported(format!("{role} pattern"))),
     }
 }
 
@@ -121,6 +177,7 @@ fn scaled(transform: Transform, scale: f32) -> Transform {
 struct SceneBuilder {
     vertices: Vec<egui::epaint::Vertex>,
     indices: Vec<u32>,
+    too_complex: bool,
 }
 
 impl SceneBuilder {
@@ -128,6 +185,7 @@ impl SceneBuilder {
         Self {
             vertices: Vec::new(),
             indices: Vec::new(),
+            too_complex: false,
         }
     }
 
@@ -193,6 +251,14 @@ impl SceneBuilder {
     }
 
     fn append(&mut self, buffers: VertexBuffers<Pos2, u32>, alpha: f32) {
+        if self.too_complex {
+            return;
+        }
+        if self.vertices.len().saturating_add(buffers.vertices.len()) > MAX_VERTICES {
+            self.too_complex = true;
+            return;
+        }
+
         let base = self.vertices.len() as u32;
         let alpha = (alpha.clamp(0.0, 1.0) * 255.0).round() as u8;
         self.vertices.extend(
@@ -209,10 +275,17 @@ impl SceneBuilder {
             .extend(buffers.indices.into_iter().map(|index| index + base));
     }
 
-    fn finish(mut self) -> Result<Scene, Error> {
+    fn finish(mut self, baseline: f32) -> Result<Scene, Error> {
+        if self.too_complex {
+            return Err(Error::TooComplex {
+                vertices: MAX_VERTICES + 1,
+                max: MAX_VERTICES,
+            });
+        }
         if self.vertices.is_empty() || self.indices.is_empty() {
             return Err(Error::Empty);
         }
+
         let mut min = Pos2::new(f32::INFINITY, f32::INFINITY);
         let mut max = Pos2::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
         for vertex in &self.vertices {
@@ -221,16 +294,29 @@ impl SceneBuilder {
             max.x = max.x.max(vertex.pos.x);
             max.y = max.y.max(vertex.pos.y);
         }
-        let padding = 2.0;
-        let offset = Vec2::new(-min.x + padding, -min.y + padding);
+        if !min.is_finite() || !max.is_finite() || !baseline.is_finite() {
+            return Err(Error::Svg(
+                "the SVG produced non-finite geometry".to_string(),
+            ));
+        }
+
+        let offset = Vec2::new(-min.x + PADDING, -min.y + PADDING);
         for vertex in &mut self.vertices {
             vertex.pos += offset;
         }
-        let size = Vec2::new(max.x - min.x + padding * 2.0, max.y - min.y + padding * 2.0);
+        let size = Vec2::new(max.x - min.x + PADDING * 2.0, max.y - min.y + PADDING * 2.0);
+        if size.x <= 0.0 || size.y <= 0.0 {
+            return Err(Error::Empty);
+        }
+
+        // Keep the baseline inside the measured box even if Typst reports a
+        // baseline slightly outside the ink bounds.
+        let baseline = (baseline + offset.y).clamp(0.0, size.y);
         Ok(Scene {
             vertices: self.vertices,
             indices: self.indices,
             size,
+            baseline,
         })
     }
 }
@@ -281,4 +367,70 @@ fn to_lyon(path: &SkPath) -> Option<lyon_tessellation::path::Path> {
         builder.end(false);
     }
     Some(builder.build())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn svg(body: &str) -> String {
+        format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">{body}</svg>"#
+        )
+    }
+
+    #[test]
+    fn rejects_clip_paths() {
+        let source = svg(
+            r#"<defs><clipPath id="c"><rect width="50" height="50"/></clipPath></defs>
+               <g clip-path="url(#c)"><rect width="100" height="100"/></g>"#,
+        );
+        assert!(matches!(
+            svg_to_scene(&source, 0.75, 0.0),
+            Err(Error::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_gradients() {
+        let source = svg(
+            r#"<defs><linearGradient id="g"><stop offset="0" stop-color="red"/>
+               <stop offset="1" stop-color="blue"/></linearGradient></defs>
+               <rect width="40" height="40" fill="url(#g)"/>"#,
+        );
+        assert!(matches!(
+            svg_to_scene(&source, 0.75, 0.0),
+            Err(Error::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_masks() {
+        let source = svg(
+            r#"<defs><mask id="m"><rect width="50" height="50" fill="white"/></mask></defs>
+               <g mask="url(#m)"><rect width="100" height="100"/></g>"#,
+        );
+        assert!(matches!(
+            svg_to_scene(&source, 0.75, 0.0),
+            Err(Error::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn empty_svg_is_empty_geometry() {
+        let source = svg("");
+        assert!(matches!(
+            svg_to_scene(&source, 0.75, 0.0),
+            Err(Error::Empty)
+        ));
+    }
+
+    #[test]
+    fn solid_rect_produces_finite_geometry() {
+        let source = svg(r#"<rect x="20" y="30" width="40" height="20" fill="black"/>"#);
+        let scene = svg_to_scene(&source, 0.75, 25.0).expect("scene");
+        assert!(scene.size.x > 0.0 && scene.size.y > 0.0);
+        assert!(scene.baseline.is_finite());
+        assert!(scene.baseline >= 0.0 && scene.baseline <= scene.size.y);
+    }
 }

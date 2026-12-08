@@ -1,13 +1,21 @@
 [package]
-name = "typst-egui"
+name = "typst-equations-egui"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.99"
-description = "Experimental Typst math renderer for egui: compile Typst math to vector egui meshes"
+rust-version = "1.92"
+description = "Experimental Typst equation renderer for egui: compile Typst math to vector egui meshes"
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/jiiihpeeh/typst-egui"
-keywords = ["typst", "egui", "math", "renderer", "vector"]
+repository = "https://github.com/jiiihpeeh/typst-equations-egui"
+documentation = "https://docs.rs/typst-equations-egui"
+readme = "README.md"
+keywords = ["typst", "egui", "equation", "math", "renderer"]
 categories = ["rendering", "science", "gui"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints.rust]
+unsafe_code = "forbid"
 
 [features]
 default = ["stix"]
@@ -24,6 +32,7 @@ typst-svg = "0.15.1"
 usvg = { version = "0.50.0", default-features = false }
 
 [dev-dependencies]
+comemo = "0.5"
 eframe = { version = "=0.36.2", default-features = false, features = [
     "default_fonts",
     "glow",
@@ -34,3 +43,5 @@ eframe = { version = "=0.36.2", default-features = false, features = [
 
 [profile.release]
 strip = "symbols"
+lto = "fat"
+codegen-units = 1

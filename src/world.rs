@@ -40,7 +40,7 @@ impl World for MathWorld {
         if id == self.source.id() {
             Ok(self.source.clone())
         } else {
-            Err(FileError::NotFound("typst-egui".into()))
+            Err(FileError::NotFound("typst-equations-egui".into()))
         }
     }
 

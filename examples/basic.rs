@@ -1,5 +1,5 @@
 use eframe::egui;
-use typst_egui::{RenderOptions, TypstRenderer};
+use typst_equations_egui::{RenderOptions, TypstRenderer};
 
 struct Demo {
     math: String,
@@ -27,8 +27,8 @@ impl Demo {
 impl eframe::App for Demo {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("typst-egui");
-            ui.label("Experimental Typst math → vector egui meshes");
+            ui.heading("typst-equations-egui");
+            ui.label("Experimental Typst equations → vector egui meshes");
             ui.add_space(8.0);
             ui.add(
                 egui::TextEdit::multiline(&mut self.math)
@@ -39,6 +39,14 @@ impl eframe::App for Demo {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.options.display, "Display math");
                 ui.add(egui::Slider::new(&mut self.options.size_pt, 12.0..=64.0).text("size (pt)"));
+                let mut dark = ui.visuals().dark_mode;
+                if ui.checkbox(&mut dark, "Dark theme").changed() {
+                    ui.ctx().set_visuals(if dark {
+                        egui::Visuals::dark()
+                    } else {
+                        egui::Visuals::light()
+                    });
+                }
             });
             ui.separator();
             match self.renderer.paint(ui, &self.math, &self.options) {
@@ -49,9 +57,18 @@ impl eframe::App for Demo {
             }
             ui.add_space(12.0);
             ui.label(
+                egui::RichText::new(format!(
+                    "Font: {} · {} cached scene(s)",
+                    self.renderer.font_family(),
+                    self.renderer.cache_len()
+                ))
+                .small()
+                .weak(),
+            );
+            ui.label(
                 egui::RichText::new(
                     "Native-only prototype: fills, strokes, groups and glyph outlines; \
-                     clips/gradients are not implemented yet.",
+                     clips, masks, filters, gradients and patterns are rejected with an error.",
                 )
                 .small()
                 .weak(),
@@ -63,12 +80,12 @@ impl eframe::App for Demo {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("typst-egui demo")
+            .with_title("typst-equations-egui demo")
             .with_inner_size([900.0, 650.0]),
         ..Default::default()
     };
     eframe::run_native(
-        "typst-egui demo",
+        "typst-equations-egui demo",
         options,
         Box::new(|cc| Ok(Box::new(Demo::new(cc)))),
     )

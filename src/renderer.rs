@@ -1,10 +1,22 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use egui::{Color32, Pos2, Response, Sense, Shape, Ui, Vec2};
+use egui::{Color32, Response, Sense, Shape, Ui, Vec2};
 
 use crate::engine::Engine;
 use crate::error::Error;
 use crate::svg::{Scene, svg_to_scene};
+
+/// Maximum accepted equation source length in bytes.
+const MAX_SOURCE_BYTES: usize = 16 * 1024;
+/// Maximum accepted bracket nesting depth in the equation source.
+const MAX_NESTING_DEPTH: usize = 64;
+/// Maximum number of compiled scenes kept in the cache.
+const CACHE_MAX_ENTRIES: usize = 64;
+/// Approximate maximum memory used by cached scenes.
+const CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
+/// SVG pixels are 96 DPI; Typst measurements are in 72 DPI points.
+const SVG_TO_POINT_SCALE: f32 = 0.75;
 
 /// Options for one render.
 #[derive(Clone, Debug)]
@@ -14,9 +26,11 @@ pub struct RenderOptions {
     /// Display math or inline math.
     pub display: bool,
     /// Text color. `None` means black in [`TypstRenderer::render`] and the
-    /// current UI text color in [`TypstRenderer::paint`].
+    /// current UI text color in [`TypstRenderer::paint`]. The renderer produces
+    /// a single-color mesh, so Typst fill colors are replaced by this value.
     pub color: Option<Color32>,
-    /// Shrink the result if it is wider than this.
+    /// Shrink the result if it is wider than this. Small results are never
+    /// upscaled, and non-positive values disable scaling.
     pub max_width: Option<f32>,
 }
 
@@ -31,11 +45,17 @@ impl Default for RenderOptions {
     }
 }
 
-/// A rendered formula. The shapes are in egui points and start near (0, 0).
-#[derive(Clone)]
+/// A rendered formula. The shapes are in egui points and start at the padding
+/// around `(0, 0)`.
+#[derive(Clone, Debug)]
 pub struct RenderedMath {
+    /// Vector geometry for the formula, already cropped and recolored.
     pub shapes: Vec<Shape>,
+    /// Measured size of the geometry, including padding.
     pub size: Vec2,
+    /// Distance from the top of the geometry to the math baseline, in egui
+    /// points. Use this to align inline math with surrounding text.
+    pub baseline: f32,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -45,19 +65,94 @@ struct CacheKey {
     display: bool,
 }
 
-/// Experimental Typst math renderer.
+struct CacheEntry {
+    scene: Scene,
+    bytes: usize,
+}
+
+struct SceneCache {
+    entries: HashMap<CacheKey, CacheEntry>,
+    order: VecDeque<CacheKey>,
+    bytes: usize,
+}
+
+impl SceneCache {
+    fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+            order: VecDeque::new(),
+            bytes: 0,
+        }
+    }
+
+    fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    fn get(&mut self, key: &CacheKey) -> Option<&Scene> {
+        if !self.entries.contains_key(key) {
+            return None;
+        }
+        self.touch(key);
+        self.entries.get(key).map(|entry| &entry.scene)
+    }
+
+    fn insert(&mut self, key: CacheKey, scene: Scene) {
+        let bytes = scene.byte_size();
+        // A single scene larger than the whole budget would immediately evict
+        // itself; don't pretend it is cached.
+        if bytes > CACHE_MAX_BYTES {
+            return;
+        }
+
+        if let Some(old) = self.entries.remove(&key) {
+            self.bytes = self.bytes.saturating_sub(old.bytes);
+            self.order.retain(|candidate| candidate != &key);
+        }
+
+        self.bytes += bytes;
+        self.order.push_back(key.clone());
+        self.entries.insert(key, CacheEntry { scene, bytes });
+
+        while self.entries.len() > CACHE_MAX_ENTRIES || self.bytes > CACHE_MAX_BYTES {
+            let Some(oldest) = self.order.pop_front() else {
+                break;
+            };
+            if let Some(entry) = self.entries.remove(&oldest) {
+                self.bytes = self.bytes.saturating_sub(entry.bytes);
+            }
+        }
+    }
+
+    fn touch(&mut self, key: &CacheKey) {
+        self.order.retain(|candidate| candidate != key);
+        self.order.push_back(key.clone());
+    }
+
+    fn clear(&mut self) {
+        self.entries.clear();
+        self.order.clear();
+        self.bytes = 0;
+    }
+}
+
+/// Experimental Typst equation renderer.
 pub struct TypstRenderer {
     engine: Engine,
-    cache: HashMap<CacheKey, Scene>,
+    cache: SceneCache,
 }
 
 impl TypstRenderer {
     /// Create a renderer from raw OpenType font bytes. The first font is used
-    /// as the base math font.
-    pub fn new(fonts: impl IntoIterator<Item = &'static [u8]>) -> Result<Self, Error> {
+    /// as the base math font; any further fonts are registered as fallbacks.
+    pub fn new<I, F>(fonts: I) -> Result<Self, Error>
+    where
+        I: IntoIterator<Item = F>,
+        F: AsRef<[u8]>,
+    {
         Ok(Self {
             engine: Engine::new(fonts)?,
-            cache: HashMap::new(),
+            cache: SceneCache::new(),
         })
     }
 
@@ -72,37 +167,41 @@ impl TypstRenderer {
         self.engine.family()
     }
 
-    /// Render a Typst math expression into egui geometry.
+    /// All font families registered with Typst, in fallback order.
+    pub fn font_families(&self) -> impl Iterator<Item = &str> {
+        self.engine.families().iter().map(String::as_str)
+    }
+
+    /// Render one Typst equation (math source) into egui geometry.
     pub fn render(&mut self, math: &str, options: &RenderOptions) -> Result<RenderedMath, Error> {
+        validate_math(math)?;
+        validate_options(options)?;
+
         let key = CacheKey {
             math: math.to_string(),
             size_bits: options.size_pt.to_bits(),
             display: options.display,
         };
-
-        if !self.cache.contains_key(&key) {
-            let svg = self.engine.svg(math, options.size_pt, options.display)?;
-            let scene = svg_to_scene(&svg, 0.75)?;
-            self.cache.insert(key.clone(), scene);
-        }
-
-        let scene = self.cache.get(&key).expect("scene inserted above");
         let color = options.color.unwrap_or(Color32::BLACK);
-        let mut shapes = scene.shapes(color);
-        let mut size = scene.size;
 
-        if let Some(max_width) = options.max_width
-            && size.x > max_width
-            && size.x > 0.0
-        {
-            let factor = max_width / size.x;
-            for shape in &mut shapes {
-                shape.transform(egui::emath::TSTransform::new(Vec2::ZERO, factor));
-            }
-            size *= factor;
+        if let Some(scene) = self.cache.get(&key) {
+            return Ok(rendered_from(scene, color, options.max_width));
         }
 
-        Ok(RenderedMath { shapes, size })
+        // Typst and the SVG converters are not designed to be panic-free for
+        // every possible input. Catch an unwind here so a malformed formula
+        // becomes an `Error` instead of taking down the caller's UI thread.
+        let scene = match catch_unwind(AssertUnwindSafe(|| {
+            let output = self.engine.svg(math, options.size_pt, options.display)?;
+            svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
+        })) {
+            Ok(result) => result?,
+            Err(payload) => return Err(Error::Panic(panic_message(payload))),
+        };
+
+        let rendered = rendered_from(&scene, color, options.max_width);
+        self.cache.insert(key, scene);
+        Ok(rendered)
     }
 
     /// Render and paint into a `Ui`, centered horizontally.
@@ -121,20 +220,229 @@ impl TypstRenderer {
         }
         let rendered = self.render(math, &options)?;
         let (rect, response) = ui.allocate_exact_size(rendered.size, Sense::hover());
-        let origin = Pos2::new(rect.center().x - rendered.size.x / 2.0, rect.min.y);
         for mut shape in rendered.shapes {
-            shape.translate(origin.to_vec2());
+            shape.translate(rect.min.to_vec2());
             ui.painter().add(shape);
         }
         Ok(response)
     }
 
     /// Return the intermediate SVG instead of egui geometry.
-    pub fn render_svg(&self, math: &str, size_pt: f32, display: bool) -> Result<String, Error> {
-        self.engine.svg(math, size_pt, display)
+    ///
+    /// `options.color` and `options.max_width` do not affect the SVG and are
+    /// ignored.
+    pub fn render_svg(&self, math: &str, options: &RenderOptions) -> Result<String, Error> {
+        validate_math(math)?;
+        validate_options(options)?;
+        Ok(self.engine.svg(math, options.size_pt, options.display)?.svg)
     }
 
+    /// Number of compiled scenes currently cached. Intended for diagnostics
+    /// and tests.
+    pub fn cache_len(&self) -> usize {
+        self.cache.len()
+    }
+
+    /// Drop all compiled scenes.
     pub fn clear_cache(&mut self) {
         self.cache.clear();
+    }
+}
+
+fn rendered_from(scene: &Scene, color: Color32, max_width: Option<f32>) -> RenderedMath {
+    let mut shapes = scene.shapes(color);
+    let mut size = scene.size;
+    let mut baseline = scene.baseline;
+
+    if let Some(max_width) = max_width
+        && max_width.is_finite()
+        && max_width > 0.0
+        && size.x > max_width
+        && size.x > 0.0
+    {
+        let factor = max_width / size.x;
+        for shape in &mut shapes {
+            shape.transform(egui::emath::TSTransform::new(Vec2::ZERO, factor));
+        }
+        size *= factor;
+        baseline *= factor;
+    }
+
+    RenderedMath {
+        shapes,
+        size,
+        baseline,
+    }
+}
+
+fn validate_math(math: &str) -> Result<(), Error> {
+    let len = math.len();
+    if len > MAX_SOURCE_BYTES {
+        return Err(Error::SourceTooLong {
+            len,
+            max: MAX_SOURCE_BYTES,
+        });
+    }
+
+    let mut depth = 0usize;
+    let mut deepest = 0usize;
+    for byte in math.bytes() {
+        match byte {
+            b'(' | b'[' | b'{' => {
+                depth += 1;
+                deepest = deepest.max(depth);
+                if deepest > MAX_NESTING_DEPTH {
+                    return Err(Error::SourceTooDeep {
+                        depth: deepest,
+                        max: MAX_NESTING_DEPTH,
+                    });
+                }
+            }
+            b')' | b']' | b'}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn validate_options(options: &RenderOptions) -> Result<(), Error> {
+    if !options.size_pt.is_finite() || options.size_pt <= 0.0 {
+        return Err(Error::Options(format!(
+            "size_pt must be positive and finite, got {}",
+            options.size_pt
+        )));
+    }
+    if let Some(max_width) = options.max_width
+        && !max_width.is_finite()
+    {
+        return Err(Error::Options(format!(
+            "max_width must be finite, got {max_width}"
+        )));
+    }
+    Ok(())
+}
+
+fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        (*message).to_string()
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "unknown panic payload".to_string()
+    }
+}
+
+#[cfg(all(test, feature = "stix"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cache_hits_do_not_grow_and_color_is_free() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        let options = RenderOptions::default();
+        let red = RenderOptions {
+            color: Some(Color32::RED),
+            ..options.clone()
+        };
+        let blue = RenderOptions {
+            color: Some(Color32::BLUE),
+            ..options.clone()
+        };
+
+        let _ = renderer.render("a + b", &red).expect("first render");
+        assert_eq!(renderer.cache_len(), 1);
+        let _ = renderer.render("a + b", &blue).expect("second render");
+        assert_eq!(renderer.cache_len(), 1, "color must not be part of the key");
+    }
+
+    #[test]
+    fn cache_separates_size_and_display_mode() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        let _ = renderer
+            .render("a + b", &RenderOptions::default())
+            .expect("render");
+        assert_eq!(renderer.cache_len(), 1);
+
+        let larger = RenderOptions {
+            size_pt: 40.0,
+            ..Default::default()
+        };
+        let _ = renderer.render("a + b", &larger).expect("larger render");
+        assert_eq!(renderer.cache_len(), 2);
+
+        let inline = RenderOptions {
+            display: false,
+            ..Default::default()
+        };
+        let _ = renderer.render("a + b", &inline).expect("inline render");
+        assert_eq!(renderer.cache_len(), 3);
+
+        let _ = renderer.render("a + b", &larger).expect("cache hit");
+        assert_eq!(renderer.cache_len(), 3);
+    }
+
+    #[test]
+    fn max_width_does_not_recompile() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        let _ = renderer
+            .render("a + b + c + d", &RenderOptions::default())
+            .expect("render");
+        let narrow = RenderOptions {
+            max_width: Some(10.0),
+            ..Default::default()
+        };
+        let _ = renderer.render("a + b + c + d", &narrow).expect("render");
+        assert_eq!(renderer.cache_len(), 1);
+    }
+
+    #[test]
+    fn cache_is_bounded() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        for i in 0..(CACHE_MAX_ENTRIES + 8) {
+            let math = format!("x + {i}");
+            let _ = renderer
+                .render(&math, &RenderOptions::default())
+                .expect("render");
+        }
+        assert!(renderer.cache_len() <= CACHE_MAX_ENTRIES);
+        renderer.clear_cache();
+        assert_eq!(renderer.cache_len(), 0);
+    }
+
+    #[test]
+    fn rejects_oversized_source() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        let math = "x".repeat(MAX_SOURCE_BYTES + 1);
+        assert!(matches!(
+            renderer.render(&math, &RenderOptions::default()),
+            Err(Error::SourceTooLong { .. })
+        ));
+    }
+
+    #[test]
+    fn rejects_deep_nesting() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        let math = format!(
+            "{}x{}",
+            "(".repeat(MAX_NESTING_DEPTH + 1),
+            ")".repeat(MAX_NESTING_DEPTH + 1)
+        );
+        assert!(matches!(
+            renderer.render(&math, &RenderOptions::default()),
+            Err(Error::SourceTooDeep { .. })
+        ));
+    }
+
+    #[test]
+    fn rejects_invalid_size() {
+        let mut renderer = TypstRenderer::with_stix().expect("STIX");
+        let options = RenderOptions {
+            size_pt: 0.0,
+            ..Default::default()
+        };
+        assert!(matches!(
+            renderer.render("x", &options),
+            Err(Error::Options(_))
+        ));
     }
 }
