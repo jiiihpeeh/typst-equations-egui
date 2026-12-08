@@ -9,6 +9,8 @@ rasterized preview in the default path.
 
 Status: **0.1, experimental**. The API is intentionally small and will change
 with Typst releases. Native targets only for now; wasm is a later experiment.
+See [`docs/continuation-plan.md`](docs/continuation-plan.md) for the next
+milestones and distribution decisions.
 
 ## Scope
 
