@@ -2,16 +2,35 @@
 
 Experimental **Typst equations → vector egui meshes** renderer.
 
-Typst compiles and lays out one equation; this crate converts the resulting SVG
-paths into egui triangle meshes. There is no browser, web view, KaTeX or
+Typst compiles and lays out one equation; this crate turns the compiled layout
+into vector egui triangle meshes. The minimal build walks Typst frames directly;
+the full build uses Typst's SVG output. There is no browser, web view, KaTeX or
 rasterized preview in the default path.
-
-The scope is deliberately equation-only: callers pass Typst math source, the
-crate wraps it in a math block, and it returns vector geometry plus a measured
-baseline. It does not expose document, page, table or general Typst layout APIs.
 
 Status: **0.1, experimental**. The API is intentionally small and will change
 with Typst releases. Native targets only for now; wasm is a later experiment.
+
+## Scope
+
+The crate renders **one equation at a time**. It is not a Typst document
+renderer.
+
+In scope:
+
+- Display and inline math with a measured size and baseline.
+- Glyph outlines, fills, strokes, groups, transforms and group opacity.
+- Math matrices, `cases`, aligned and multi-line equations.
+- Caller-supplied math fonts plus the optional bundled STIX face.
+- Theme recoloring and fit-to-width geometry scaling.
+
+Out of scope by design:
+
+- Full documents, pages, headers/footers, page breaks, headings, lists, figures
+  and document tables.
+- Images inside equations, citations/bibliographies, HTML/PDF export and Typst
+  packages.
+- Filesystem/network access, Typst plugins and general data loading.
+- Interactive editing, cursor mapping and text selection.
 
 ![typst-equations-egui demo](docs/screenshot.png)
 
@@ -120,27 +139,35 @@ pixel-identical screenshot.
 ## What is supported
 
 - Typst equation/math syntax: fractions, roots, scripts, Greek, operators,
-  large operators, accents, `text(...)`, alignment, `cases` and multi-line
-  equations.
+  large operators, accents, `text(...)`, alignment, `cases`, matrices and
+  multi-line equations.
 - Display and inline math.
 - Fills, strokes, group opacity and transforms.
 - Recoloring without recompiling.
 - Fit-to-width scaling of the resulting vector geometry.
+- Direct frame backend (default in `equations` builds) and optional SVG backend.
 
-## Current limitations
+## Known limitations
 
-- Math-only convenience wrapper; no general Typst documents or page API yet.
-- Clip paths, masks, filters, gradients and patterns are **rejected** with
-  `Error::Unsupported` rather than rendered incorrectly.
-- Stroke dash patterns are drawn solid, and explicit SVG paint order is
-  approximated as fill-then-stroke. Typst equations do not normally use either.
-- Text and image SVG nodes are rejected. Typst currently outlines text, so this
-  does not affect normal equations.
-- Output is a single-color mesh: per-element Typst fill colors are replaced by
+These are equation-rendering limitations, not a document-engine roadmap.
+
+- Output is a single-color mesh. Per-element Typst fill colors are replaced by
   `RenderOptions::color` so themes can be switched without recompiling.
-- No async or worker compilation; `render` is synchronous and cached.
+- Clip paths, masks, filters, gradients and patterns are **rejected** with
+  `Error::Unsupported` rather than approximated. Equations rarely need them.
+- Stroke dash patterns are drawn solid, and explicit paint order is approximated
+  as fill-then-stroke.
+- Color and bitmap glyphs are not supported. Typst math fonts such as STIX are
+  expected to be monochrome.
+- The `equations` build intentionally omits images, citations/bibliographies,
+  HTML export, plugins and general data loading. An equation that calls those
+  features is outside the supported scope.
+- `max_width` scales the final vector geometry; it does not re-wrap or
+  line-break a formula.
+- Compilation is synchronous and cached. There is no async/worker API yet.
 - Native only for now; wasm has not been measured.
-- `max_width` scales the SVG geometry; it does not re-wrap a formula.
+- `render_svg` requires the `svg-backend` feature; without it, the method returns
+  `Error::Unsupported`.
 
 ## Safety and robustness
 
@@ -149,7 +176,7 @@ pixel-identical screenshot.
 - Equation source is limited to 16 KiB and 64 levels of bracket nesting.
 - Tessellation is limited to 1,000,000 vertices per formula.
 - The compiled-scene cache is bounded to 64 scenes and approximately 64 MiB.
-- Compilation and SVG conversion are wrapped in `catch_unwind` at the API
+- Compilation and backend conversion are wrapped in `catch_unwind` at the API
   boundary, so a Typst panic becomes `Error::Panic` instead of unwinding into
   the caller's UI.
 

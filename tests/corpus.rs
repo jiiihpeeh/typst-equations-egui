@@ -26,6 +26,7 @@ const CORPUS: &[(&str, &str)] = &[
     ),
     ("spacing", "a thin b med c thick d quad e wide f"),
     ("cases", "f(x) = cases(1 & \"if\" x > 0, 0 & \"otherwise\")"),
+    ("matrix", "mat(1, 2; 3, 4)"),
     ("limits", "lim_(n -> infinity) (1 + 1/n)^n = e"),
     ("brackets", "(a + b) [c + d] {e + f}"),
     ("primes", "f'(x) + g''(x) + h''' (x)"),
