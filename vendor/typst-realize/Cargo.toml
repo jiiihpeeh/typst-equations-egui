@@ -36,6 +36,8 @@ path = "src/lib.rs"
 
 [features]
 default = []
+full = ["html", "bibliography"]
+bibliography = []
 html = ["dep:typst-html"]
 
 [dependencies.arrayvec]

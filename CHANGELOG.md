@@ -14,7 +14,7 @@
 - Direct Typst-frame backend for equation-only builds; no SVG serialization or
   parsing. The SVG backend is optional behind `svg-backend`.
 - `equations` feature set with vendored, feature-gated Typst crates.
-- Minimal renderer-only size: **~15 MiB** with `release-size` + `equations`.
+- Minimal renderer-only size: **~11.5 MiB** with `release-size` + `equations`.
 - Opt-in `release-size` profile (`opt-level = "z"`, `panic = "abort"`).
 - Explicit errors for unsupported SVG features, oversized input and panics.
 - Examples for display math, inline math and SVG output.

@@ -19,6 +19,10 @@ Changes:
 - Gated the JSON/YAML/TOML/CSV/CBOR/XML/read loading modules and registrations.
 - Gated the `lorem` module and registration.
 - Gated the `CiteElem`/`BibliographyElem` and `ImageElem` registrations.
+- Gated bibliography calls in `RefElem`, quote attributions and cite grouping so
+  the hayagriva/citationberg code is unreachable in minimal builds. The element
+  types remain compiled for source compatibility; linker GC removes their heavy
+  dependencies.
 - Kept the core `DataSource`/`Load` traits and element types so quote, reference
   and figure code still compile.
 

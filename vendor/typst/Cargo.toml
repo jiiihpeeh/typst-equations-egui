@@ -43,6 +43,12 @@ path = "src/lib.rs"
 
 [features]
 default = []
+full = [
+    "html",
+    "typst-layout/full",
+    "typst-library/full",
+    "typst-realize/full",
+]
 html = ["dep:typst-html", "typst-realize/html"]
 
 [dependencies.arrayvec]

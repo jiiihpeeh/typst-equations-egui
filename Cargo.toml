@@ -22,7 +22,7 @@ default = ["stix", "full-typst", "svg-backend"]
 stix = []
 # Equation-only build: bundled STIX, minimal Typst, direct frame backend.
 equations = ["stix"]
-full-typst = ["typst-library/full", "typst-layout/full", "typst/html"]
+full-typst = ["typst/full"]
 svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
 
 [dependencies]

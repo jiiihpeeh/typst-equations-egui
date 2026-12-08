@@ -103,6 +103,10 @@ vector outlines and there is no font rasterization after compilation. The SVG
 backend scales coordinates by `0.75` because usvg works in 96-DPI pixels while
 Typst sizes are in points.
 
+For the demo equation, both backends produce identical measurements and
+geometry: `238.9×76.0 pt`, baseline `74.0 pt`, `2176` vertices, and a
+pixel-identical screenshot.
+
 ## Visual quality
 
 - Geometry is in egui points, so it follows the UI scale / `pixels_per_point`.
@@ -166,7 +170,7 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 | --- | --- | --- | --- |
 | `basic` / `inline` | renderer + eframe/glow/winit | ~39 MiB | ~30 MiB |
 | `svg` | renderer only, SVG backend | ~31 MiB | ~23 MiB |
-| `measure` | renderer only, `equations` + frame backend | — | **~15 MiB** |
+| `measure` | renderer only, `equations` + frame backend | — | **~11.5 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The current minimal build removes the HTML, bibliography,
@@ -188,6 +192,10 @@ Typst document stack: HTML export, bibliography/citations, images, plugins,
 general data loading and the SVG round-trip. It renders directly from Typst
 frames to egui meshes. `measure` is a renderer-only CLI used for size and
 geometry checks.
+
+This minimal path uses vendored, feature-gated Typst crates. It is not
+publishable to crates.io as-is; see `docs/size-reduction-plan.md` for the
+distribution options.
 
 The default feature set keeps the full Typst path plus the SVG backend:
 

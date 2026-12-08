@@ -82,10 +82,14 @@ Takeaways:
   backend optional (`svg-backend`). The minimal `equations` build drops
   `typst-svg`, `usvg` (from the equation path) and the SVG round-trip.
   Minimal renderer-only `measure` CLI: 19 MiB → **15.0 MiB**. The frame backend
-  screenshot is pixel-identical to the SVG backend for the demo.
-- Remaining heavy reachable code: raw syntax highlighting, regex/text extras,
-  ICU line-breaking/hyphenation, color management, and core Typst itself. The
-  next stretch target is under 13 MiB.
+  matches the SVG backend exactly for the demo (`238.9×76.0 pt`, baseline
+  `74.0 pt`, `2176` vertices) and produces a pixel-identical screenshot.
+- **2026-12-08 — Phase 2c:** gated bibliography/citation reachability
+  (`RefElem`, quote label attributions, cite grouping). Minimal renderer-only
+  `measure` CLI: 15.0 MiB → **11.5 MiB**. Full and `equations` tests pass.
+- **Target B (11–14 MiB) reached.** Remaining stretch options are raw syntax
+  highlighting (~0.4 MiB), the regex/text stack (~0.7 MiB), color management
+  (~0.1 MiB), ICU/hyphenation (data-heavy) and the core Typst compiler itself.
 
 ## Goal
 

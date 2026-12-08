@@ -20,14 +20,14 @@ use typst_library::layout::{
 use typst_library::layout::{GridChild, GridItem, Sizing, TrackSizings};
 use typst_library::math::EquationElem;
 use typst_library::model::{
-    Attribution, CiteElem, Destination, DirectLinkElem, DividerElem, EmphElem, EnumElem,
+    Attribution, Destination, DirectLinkElem, DividerElem, EmphElem, EnumElem,
     FigureCaption, FigureElem, FootnoteElem, FootnoteEntry, HeadingElem, LinkElem,
     LinkMarker, ListElem, OutlineElem, OutlineEntry, ParElem, ParbreakElem, QuoteElem,
     RefElem, StrongElem, TableCell, TableElem, TermsElem, TitleElem,
 };
 #[cfg(feature = "bibliography")]
 use typst_library::model::{
-    BibliographyElem, CiteGroup, CslIndentElem, CslLightElem, Works,
+    BibliographyElem, CiteElem, CiteGroup, CslIndentElem, CslLightElem, Works,
 };
 use typst_library::pdf::{ArtifactElem, ArtifactKind, AttachElem, PdfMarkerTag};
 use typst_library::text::{
@@ -388,9 +388,17 @@ const QUOTE_RULE: ShowFn<QuoteElem> = |elem, _, styles| {
         }
 
         realized = PadElem::new(realized).pack();
-    } else if let Some(Attribution::Label(label)) = attribution {
-        realized += SpaceElem::shared().clone();
-        realized += CiteElem::new(*label).pack().spanned(span);
+    } else {
+        #[cfg(feature = "bibliography")]
+        if let Some(Attribution::Label(label)) = attribution {
+            realized += SpaceElem::shared().clone();
+            realized += CiteElem::new(*label).pack().spanned(span);
+        }
+        #[cfg(not(feature = "bibliography"))]
+        if let Some(Attribution::Label(label)) = attribution {
+            realized += SpaceElem::shared().clone();
+            realized += TextElem::packed(label.resolve().to_string()).spanned(span);
+        }
     }
 
     Ok(realized)

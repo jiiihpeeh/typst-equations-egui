@@ -1,10 +1,14 @@
 use comemo::Track;
 use ecow::eco_format;
 
-use crate::diag::{At, Hint, SourceResult, bail};
+#[cfg(feature = "bibliography")]
+use crate::diag::bail;
+use crate::diag::{At, Hint, SourceResult};
 use crate::engine::Engine;
+#[cfg(feature = "bibliography")]
+use crate::foundations::Repr;
 use crate::foundations::{
-    Cast, Content, Context, Func, IntoValue, Label, NativeElement, Packed, Repr, Smart,
+    Cast, Content, Context, Func, IntoValue, Label, NativeElement, Packed, Smart,
     StyleChain, Synthesize, cast, elem,
 };
 use crate::introspection::{
@@ -12,9 +16,9 @@ use crate::introspection::{
     PageSupplementIntrospection, QueryLabelIntrospection, Tagged,
 };
 use crate::math::EquationElem;
-use crate::model::{
-    BibliographyElem, CiteElem, DirectLinkElem, Figurable, FootnoteElem, Numbering,
-};
+#[cfg(feature = "bibliography")]
+use crate::model::BibliographyElem;
+use crate::model::{CiteElem, DirectLinkElem, Figurable, FootnoteElem, Numbering};
 use crate::text::TextElem;
 
 /// A reference to a label or bibliography.
@@ -205,13 +209,28 @@ impl Synthesize for Packed<RefElem> {
         styles: StyleChain,
     ) -> SourceResult<()> {
         let span = self.span();
+
+        #[cfg(feature = "bibliography")]
         let citation = to_citation(self, engine, styles)?;
 
         let elem = self.as_mut();
-        elem.citation = Some(Some(citation));
+
+        #[cfg(feature = "bibliography")]
+        {
+            elem.citation = Some(Some(citation));
+        }
+
+        #[cfg(not(feature = "bibliography"))]
+        let _ = styles;
+
         elem.element = Some(None);
 
-        if !BibliographyElem::has(engine, elem.target, span)
+        #[cfg(feature = "bibliography")]
+        let is_bibliography = BibliographyElem::has(engine, elem.target, span);
+        #[cfg(not(feature = "bibliography"))]
+        let is_bibliography = false;
+
+        if !is_bibliography
             && let Ok(found) =
                 engine.introspect(QueryLabelIntrospection(elem.target, span))
         {
@@ -260,6 +279,7 @@ impl Packed<RefElem> {
         }
         // RefForm::Normal
 
+        #[cfg(feature = "bibliography")]
         if BibliographyElem::has(engine, self.target, span) {
             if let Ok(elem) = elem {
                 bail!(
@@ -361,6 +381,7 @@ fn realize_reference(
 }
 
 /// Turn a reference into a citation.
+#[cfg(feature = "bibliography")]
 fn to_citation(
     reference: &Packed<RefElem>,
     engine: &mut Engine,

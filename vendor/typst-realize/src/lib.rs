@@ -29,9 +29,11 @@ use typst_library::layout::{
     AlignElem, BoxElem, HElem, InlineElem, PageElem, PagebreakElem, VElem,
 };
 use typst_library::math::{EquationElem, Mathy};
+#[cfg(feature = "bibliography")]
+use typst_library::model::{CiteElem, CiteGroup};
 use typst_library::model::{
-    CiteElem, CiteGroup, DocumentElem, EnumElem, ListElem, ListItemLike, ListLike,
-    ParElem, ParbreakElem, TermsElem,
+    DocumentElem, EnumElem, ListElem, ListItemLike, ListLike, ParElem, ParbreakElem,
+    TermsElem,
 };
 use typst_library::routines::{Arenas, FragmentKind, Pair, RealizationKind};
 use typst_library::text::{LinebreakElem, SmartQuoteElem, SpaceElem, TextElem};
@@ -1009,13 +1011,22 @@ const MAX_GROUP_NESTING: usize = 3;
 static BUNDLE_RULES: &[&GroupingRule] = &[];
 
 /// Grouping rules used in normal realization.
+#[cfg(feature = "bibliography")]
 static FLOW_RULES: &[&GroupingRule] = &[&TEXTUAL, &PAR, &CITES, &LIST, &ENUM, &TERMS];
+#[cfg(not(feature = "bibliography"))]
+static FLOW_RULES: &[&GroupingRule] = &[&TEXTUAL, &PAR, &LIST, &ENUM, &TERMS];
 
 /// Grouping rules used in paragraph realization.
+#[cfg(feature = "bibliography")]
 static PAR_RULES: &[&GroupingRule] = &[&TEXTUAL, &CITES, &LIST, &ENUM, &TERMS];
+#[cfg(not(feature = "bibliography"))]
+static PAR_RULES: &[&GroupingRule] = &[&TEXTUAL, &LIST, &ENUM, &TERMS];
 
 /// Grouping rules used in math realization.
+#[cfg(feature = "bibliography")]
 static MATH_RULES: &[&GroupingRule] = &[&CITES, &LIST, &ENUM, &TERMS];
+#[cfg(not(feature = "bibliography"))]
+static MATH_RULES: &[&GroupingRule] = &[&LIST, &ENUM, &TERMS];
 
 /// Groups adjacent textual elements for text show rule application.
 static TEXTUAL: GroupingRule = GroupingRule {
@@ -1088,6 +1099,7 @@ fn html_grouping_effect(_: &Content) -> Option<GroupingEffect> {
 }
 
 /// Collects `CiteElem`s into `CiteGroup`s.
+#[cfg(feature = "bibliography")]
 static CITES: GroupingRule = GroupingRule {
     priority: 2,
     tags: false,
@@ -1220,6 +1232,7 @@ fn finish_par(mut grouped: Grouped) -> SourceResult<()> {
 }
 
 /// Builds the `CiteGroup` from `CiteElem`s.
+#[cfg(feature = "bibliography")]
 fn finish_cites(grouped: Grouped) -> SourceResult<()> {
     // Collect the children.
     let elems = grouped.get();

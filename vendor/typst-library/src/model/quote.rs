@@ -1,11 +1,13 @@
 use typst_syntax::Span;
 
+#[cfg(feature = "bibliography")]
+use crate::foundations::NativeElement;
 use crate::foundations::{
-    Content, Depth, Label, NativeElement, Packed, ShowSet, Smart, StyleChain, Styles,
-    cast, elem,
+    Content, Depth, Label, Packed, ShowSet, Smart, StyleChain, Styles, cast, elem,
 };
 use crate::introspection::{Locatable, Tagged};
 use crate::layout::{BlockElem, Em, PadElem};
+#[cfg(feature = "bibliography")]
 use crate::model::{CitationForm, CiteElem};
 use crate::text::{SmartQuotes, SpaceElem, TextElem};
 
@@ -164,15 +166,22 @@ pub enum Attribution {
 impl Attribution {
     /// Realize as an em dash followed by text or a citation.
     pub fn realize(&self, span: Span) -> Content {
+        #[cfg(not(feature = "bibliography"))]
+        let _ = span;
         Content::sequence([
             TextElem::packed('—'),
             SpaceElem::shared().clone(),
             match self {
                 Attribution::Content(content) => content.clone(),
+                #[cfg(feature = "bibliography")]
                 Attribution::Label(label) => CiteElem::new(*label)
                     .with_form(Some(CitationForm::Prose))
                     .pack()
                     .spanned(span),
+                #[cfg(not(feature = "bibliography"))]
+                Attribution::Label(label) => {
+                    TextElem::packed(label.resolve().to_string())
+                }
             },
         ])
     }
