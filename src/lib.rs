@@ -32,7 +32,7 @@
 
 mod engine;
 mod error;
-#[cfg(not(feature = "svg-backend"))]
+#[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
 mod frame;
 mod renderer;
 mod svg;

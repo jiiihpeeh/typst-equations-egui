@@ -2,7 +2,7 @@ use egui::{Color32, Pos2, Shape, Vec2};
 use lyon_tessellation::{
     BuffersBuilder, FillOptions, FillTessellator, StrokeOptions, StrokeTessellator, VertexBuffers,
 };
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
 use tiny_skia_path::{Path as SkPath, Transform};
 
 use crate::error::Error;
@@ -63,7 +63,7 @@ impl Scene {
 /// `scale` converts SVG pixels (96 DPI) to egui points; Typst sizes are in
 /// points, so callers use `0.75`. `baseline` is the Typst frame baseline in
 /// points, measured from the top of the page.
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
 pub(crate) fn svg_to_scene(svg: &str, scale: f32, baseline: f32) -> Result<Scene, Error> {
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default())
         .map_err(|error| Error::Svg(error.to_string()))?;
@@ -75,7 +75,7 @@ pub(crate) fn svg_to_scene(svg: &str, scale: f32, baseline: f32) -> Result<Scene
     scene.finish(baseline)
 }
 
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
 fn walk(
     node: &usvg::Node,
     opacity: f32,
@@ -162,7 +162,7 @@ fn walk(
     Ok(())
 }
 
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
 fn check_paint(paint: &usvg::Paint, role: &str) -> Result<(), Error> {
     match paint {
         usvg::Paint::Color(_) => Ok(()),
@@ -173,7 +173,7 @@ fn check_paint(paint: &usvg::Paint, role: &str) -> Result<(), Error> {
     }
 }
 
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
 fn scaled(transform: Transform, scale: f32) -> Transform {
     Transform {
         sx: transform.sx * scale,
@@ -200,7 +200,7 @@ impl SceneBuilder {
         }
     }
 
-    #[cfg(feature = "svg-backend")]
+    #[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
     fn fill(&mut self, path: &SkPath, rule: lyon_tessellation::FillRule, alpha: f32) {
         let Some(path) = to_lyon(path) else {
             return;
@@ -231,7 +231,7 @@ impl SceneBuilder {
         }
     }
 
-    #[cfg(feature = "svg-backend")]
+    #[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
     fn stroke(
         &mut self,
         path: &SkPath,
@@ -358,7 +358,7 @@ impl SceneBuilder {
     }
 }
 
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(test, not(feature = "frame-backend"))))]
 fn to_lyon(path: &SkPath) -> Option<lyon_tessellation::path::Path> {
     let mut builder = lyon_tessellation::path::Path::builder();
     let mut open = false;

@@ -10,6 +10,9 @@ Status after the size-reduction merge (`main` at `443006f`).
 - **CI hardening done:** CI now runs full + `equations` clippy/tests, docs with
   warnings denied, and a Linux release-size **12 MiB size budget** using
   `scripts/size.sh`.
+- **Frame/SVG parity done:** `frame-backend` forces the direct backend while
+  keeping SVG available. A unit test compares size, baseline and vertex count
+  across the representative corpus; all cases match exactly.
 
 ## Current state
 
@@ -243,7 +246,6 @@ Done:
 
 Remaining:
 
-1. Add the `frame-backend` parity test.
-2. Switch defaults to `equations` and bump to `0.2.0`.
-3. Decide distribution.
-4. Revisit the optional sub-10 MiB stretch and wasm.
+1. Switch defaults to `equations` and bump to `0.2.0`.
+2. Decide distribution.
+3. Revisit the optional sub-10 MiB stretch and wasm.

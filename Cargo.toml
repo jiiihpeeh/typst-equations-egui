@@ -28,6 +28,8 @@ stix = []
 equations = ["stix"]
 full-typst = ["typst/full"]
 svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
+# Forces the direct frame backend while keeping SVG available for parity tests.
+frame-backend = []
 
 [dependencies]
 egui = { version = "=0.36.2", default-features = false }

@@ -311,3 +311,82 @@ impl ttf_parser::OutlineBuilder for GlyphPathBuilder {
         }
     }
 }
+
+#[cfg(all(
+    test,
+    feature = "svg-backend",
+    feature = "frame-backend",
+    feature = "stix"
+))]
+mod tests {
+    use egui::{Color32, Shape};
+
+    use super::*;
+    use crate::engine::Engine;
+    use crate::svg::svg_to_scene;
+
+    const FORMULAS: &[&str] = &[
+        "rho = m_i / V_gamma",
+        "delta rho = sqrt((delta V_gamma^2 m_i^2)/V_gamma^4 + (delta m_i^2)/V_gamma^2)",
+        "sum_(i=1)^n i^2 = (n(n+1)(2n+1))/6",
+        "integral_0^infinity e^(-x^2) dif x = sqrt(pi)/2",
+        "f(x) = cases(1 & \"if\" x > 0, 0 & \"otherwise\")",
+        "mat(1, 2; 3, 4)",
+        "lim_(n -> infinity) (1 + 1/n)^n = e",
+        "hat(a) + tilde(b) + bar(c) + dot(d)",
+        r"a &= b + c \ d &= e + f",
+        r##"#text(fill: rgb("#ff0000"))[red] + #text(fill: rgb("#0000ff"))[blue]"##,
+    ];
+
+    fn vertex_count(scene: &Scene) -> usize {
+        scene
+            .shapes(Color32::BLACK)
+            .iter()
+            .map(|shape| match shape {
+                Shape::Mesh(mesh) => mesh.vertices.len(),
+                _ => 0,
+            })
+            .sum()
+    }
+
+    #[test]
+    fn frame_and_svg_backends_match_corpus() {
+        let engine = Engine::new([include_bytes!("../assets/STIXTwoMath-Regular.otf").as_slice()])
+            .expect("STIX");
+
+        for math in FORMULAS {
+            let (document, baseline) = engine.compile(math, 24.0, true).expect("compile");
+            let page = document.pages().first().expect("page");
+
+            let frame = frame_to_scene(&page.frame, baseline).expect("frame scene");
+            let svg = engine.svg(math, 24.0, true).expect("svg");
+            let svg = svg_to_scene(&svg.svg, 0.75, svg.baseline).expect("svg scene");
+
+            assert!(
+                (frame.size.x - svg.size.x).abs() < 0.05,
+                "{math}: width {} vs {}",
+                frame.size.x,
+                svg.size.x
+            );
+            assert!(
+                (frame.size.y - svg.size.y).abs() < 0.05,
+                "{math}: height {} vs {}",
+                frame.size.y,
+                svg.size.y
+            );
+            assert!(
+                (frame.baseline - svg.baseline).abs() < 0.05,
+                "{math}: baseline {} vs {}",
+                frame.baseline,
+                svg.baseline
+            );
+
+            let frame_vertices = vertex_count(&frame);
+            let svg_vertices = vertex_count(&svg);
+            assert_eq!(
+                frame_vertices, svg_vertices,
+                "{math}: vertex count {frame_vertices} vs {svg_vertices}"
+            );
+        }
+    }
+}

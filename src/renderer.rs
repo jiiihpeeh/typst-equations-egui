@@ -5,10 +5,10 @@ use egui::{Color32, Response, Sense, Shape, Ui, Vec2};
 
 use crate::engine::Engine;
 use crate::error::Error;
-#[cfg(not(feature = "svg-backend"))]
+#[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
 use crate::frame::frame_to_scene;
 use crate::svg::Scene;
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
 use crate::svg::svg_to_scene;
 
 /// Maximum accepted equation source length in bytes.
@@ -20,7 +20,7 @@ const CACHE_MAX_ENTRIES: usize = 64;
 /// Approximate maximum memory used by cached scenes.
 const CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
 /// SVG pixels are 96 DPI; Typst measurements are in 72 DPI points.
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
 const SVG_TO_POINT_SCALE: f32 = 0.75;
 
 /// Options for one render.
@@ -197,12 +197,12 @@ impl TypstRenderer {
         // every possible input. Catch an unwind here so a malformed formula
         // becomes an `Error` instead of taking down the caller's UI thread.
         let scene = match catch_unwind(AssertUnwindSafe(|| {
-            #[cfg(feature = "svg-backend")]
+            #[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
             {
                 let output = self.engine.svg(math, options.size_pt, options.display)?;
                 svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
             }
-            #[cfg(not(feature = "svg-backend"))]
+            #[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
             {
                 let (document, baseline) =
                     self.engine

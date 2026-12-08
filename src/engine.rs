@@ -13,6 +13,7 @@ use crate::world::MathWorld;
 pub(crate) struct SvgOutput {
     pub(crate) svg: String,
     /// Distance from the top of the SVG to the math baseline, in Typst points.
+    #[allow(dead_code)]
     pub(crate) baseline: f32,
 }
 
