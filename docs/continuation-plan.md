@@ -1,6 +1,6 @@
 # Continuation plan
 
-Status after the size-reduction merge (`main` at `443006f`).
+Status after the `v0.2.0` release (`main` at `f15d3f1`).
 
 ## Progress
 
@@ -206,8 +206,16 @@ Done:
 6. Replace `[patch.crates-io]` with self-contained path dependencies for Git
    distribution.
 
+Done for the release:
+
+7. Tagged and published [`v0.2.0`](https://github.com/jiiihpeeh/typst-equations-egui/releases/tag/v0.2.0).
+8. Verified a fresh downstream consumer using
+   `typst-equations-egui = { git = "...", tag = "v0.2.0" }`: Cargo resolved the
+   vendored `typst*` crates from the Git checkout, and the renderer produced
+   geometry (`a^2 + b^2 = c^2` → `124.9×24.9 pt`, baseline `22.9 pt`, 640
+   vertices).
+
 Remaining:
 
-1. Tag/release `v0.2.0` and verify a downstream Git dependency.
-2. Optionally prepare upstream Typst feature-gate patches.
-3. Optional sub-10 MiB stretch and wasm.
+1. Optionally prepare upstream Typst feature-gate patches.
+2. Optional sub-10 MiB stretch and wasm.

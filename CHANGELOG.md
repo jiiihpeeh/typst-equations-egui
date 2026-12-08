@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-08
 
 - Equation-only build is now the default (`equations`); `full` opts into the
   upstream Typst stack and SVG backend.
