@@ -13,8 +13,9 @@ each crate.
 Changes:
 
 - Added features: `full`, `plugin`, `loading`, `lorem`, `bibliography`,
-  `images`.
-- Made `wasmi`, `ciborium`, `csv`, `serde_json`, `toml` and `lipsum` optional.
+  `images`, `raw-highlighting`, `color-management`.
+- Made `wasmi`, `ciborium`, `csv`, `serde_json`, `toml`, `lipsum`, `syntect`,
+  `two-face` and `moxcms` optional.
 - Gated the `plugin` module, function variant and registration.
 - Gated the JSON/YAML/TOML/CSV/CBOR/XML/read loading modules and registrations.
 - Gated the `lorem` module and registration.
@@ -25,6 +26,10 @@ Changes:
   dependencies.
 - Kept the core `DataSource`/`Load` traits and element types so quote, reference
   and figure code still compile.
+- Gated raw syntax highlighting (`raw-highlighting`): the `syntect`/`two-face`
+  path is compiled out and raw text is emitted unhighlighted.
+- Gated ICC color management (`color-management`): CMYK→sRGB uses a naive
+  fallback when disabled.
 
 The `full` feature restores upstream behavior and is enabled by
 `typst-equations-egui`'s `full` feature (not the default).

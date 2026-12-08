@@ -4,11 +4,14 @@ Status after the `v0.2.0` release (`main` at `f15d3f1`).
 
 ## Progress
 
+- **Post-0.2.0 size cut:** gated raw syntax highlighting and ICC color
+  management; the minimal renderer is **9.8 MiB**. Details in
+  [`size-reduction-plan.md`](size-reduction-plan.md).
 - **Release hygiene done:** Typst/egui dependencies exact-pinned, `Cargo.lock`
   committed, `vendor/NOTICE.md` added, `publish = false` set, and the merged
   `size-reduction` branch deleted.
 - **CI hardening done:** CI now runs full + `equations` clippy/tests, docs with
-  warnings denied, and a Linux release-size **12 MiB size budget** using
+  warnings denied, and a Linux release-size **10 MiB size budget** using
   `scripts/size.sh`.
 - **Frame/SVG parity done:** `frame-backend` forces the direct backend while
   keeping SVG available. A unit test compares size, baseline and vertex count
@@ -27,7 +30,7 @@ Status after the `v0.2.0` release (`main` at `f15d3f1`).
 - **Quality:** `0.01pt` curve flattening, 4× MSAA examples, finite-geometry and
   vertex/index checks, large-size coverage.
 - **Size:** minimal renderer-only CLI (`release-size` + `equations` + frame
-  backend) is **11.5 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
+  backend) is **9.8 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
 - **Fork:** four vendored Typst crates (`typst`, `typst-library`,
   `typst-layout`, `typst-realize`), pinned to 0.15.1 with feature gates.
 - **CI:** Linux/macOS/Windows format, clippy, no-default-features check and full
@@ -42,12 +45,12 @@ Status after the `v0.2.0` release (`main` at `f15d3f1`).
 
 - [x] **Distribution:** chosen **Git-distributed minimal build + upstreaming**.
   The vendored Typst crates are now direct path dependencies, so a Git consumer
-  actually gets the 11.5 MiB fork rather than upstream Typst. `publish = false`
+  actually gets the 9.8 MiB fork rather than upstream Typst. `publish = false`
   remains until the forks can be upstreamed or published under new names.
 - [x] **Reproducibility:** dependencies exact-pinned, `Cargo.lock` committed,
   `--locked` used in CI.
 - [x] **CI:** fontless check, default/equations clippy/tests, full/SVG tests,
-  all-features parity tests, docs, and a 12 MiB size budget.
+  all-features parity tests, docs, and a 10 MiB size budget.
 - [x] **Defaults:** `default = ["equations"]`; `full` restores upstream + SVG.
 - [x] **Quality parity:** corpus-wide frame/SVG parity test compares size,
   baseline and vertex count.
@@ -62,7 +65,8 @@ Status after the `v0.2.0` release (`main` at `f15d3f1`).
 
 ## Milestone: 0.2.0 “equation-first and reproducible” — met
 
-1. [x] Default build is the equation-only frame backend (11.5 MiB class).
+1. [x] Default build is the equation-only frame backend (11.5 MiB at 0.2.0,
+   now 9.8 MiB).
 2. [x] Typst fork is exact-pinned and reproducible.
 3. [x] CI covers default/equations, full and all-features, docs and size.
 4. [x] Frame/SVG parity is tested across the corpus.
@@ -158,19 +162,19 @@ Use `features = ["full"]` for the upstream + SVG path, or
 `default-features = false` with `TypstRenderer::new(font_bytes)` for a
 fontless minimal build.
 
-### F. Optional sub-10 MiB stretch — P2
+### F. Sub-10 MiB stretch — P2 — done
 
-Only if size is a hard requirement and quality stays intact:
-
-- Gate raw syntax highlighting (`syntect`/`two-face`) with an unhighlighted raw
-  fallback (~0.4 MiB).
-- Gate regex/string extras behind a feature (~0.7 MiB); keep basic `text()`.
-- Gate color management (`moxcms`) if RGB-only math colors are sufficient
-  (~0.1 MiB).
-- ICU line-breaking/hyphenation data is the remaining large item; high risk for
-  non-Latin `text(...)` and multi-line content.
-
-Gate each change with corpus/parity/screenshot checks and a size measurement.
+- [x] Gate raw syntax highlighting (`syntect`/`two-face`) behind
+  `raw-highlighting`, with an unhighlighted raw fallback. **−1.47 MiB**
+  (12.07 MB → 10.52 MB).
+- [x] Gate ICC color management (`moxcms`) behind `color-management`, with a
+  naive CMYK→sRGB fallback. **−0.26 MiB** (10.52 MB → 10.25 MB).
+- [x] Result: `measure` is **9.8 MiB (10,253,352 bytes)**, under the 10 MiB
+  target, with default tests/clippy and full-build parity intact.
+- Deferred: regex/string extras (~0.7 MiB) and ICU line-breaking/hyphenation.
+  The regex stack touches the public `str`/selector/show-rule API and is higher
+  risk than the remaining size benefit. ICU trimming still risks non-Latin
+  `text(...)` and multi-line content.
 
 ### G. Wasm experiment — P3 — experiment done
 
@@ -198,7 +202,7 @@ Gate each change with corpus/parity/screenshot checks and a size measurement.
 1. **Default build:** `equations` — done.
 2. **Distribution:** Git-distributed minimal with direct vendored path
    dependencies, and upstream feature gates in parallel — done.
-3. **Size stretch:** deferred; 11.5 MiB meets the current target.
+3. **Size stretch:** done; sub-10 MiB reached at 9.8 MiB.
 4. **Wasm:** experiment completed after 0.2.0; integration deferred.
 
 ## Immediate next actions
@@ -222,9 +226,10 @@ Done after the release:
    geometry (`a^2 + b^2 = c^2` → `124.9×24.9 pt`, baseline `22.9 pt`, 640
    vertices).
 9. Measured the wasm32 build; see `docs/wasm-experiment.md`.
+10. Gated raw highlighting and ICC color management; reached **9.8 MiB**.
 
 Remaining:
 
 1. Optionally prepare upstream Typst feature-gate patches.
-2. Optional sub-10 MiB stretch.
+2. Optional regex/string and ICU trims (higher risk; see workstream F).
 3. If wasm integration becomes a goal: JS/browser wrapper, worker API and CI.

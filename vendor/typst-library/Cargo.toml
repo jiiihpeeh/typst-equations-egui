@@ -36,7 +36,15 @@ path = "src/lib.rs"
 
 [features]
 default = []
-full = ["plugin", "loading", "lorem", "bibliography", "images"]
+full = [
+    "plugin",
+    "loading",
+    "lorem",
+    "bibliography",
+    "images",
+    "raw-highlighting",
+    "color-management",
+]
 bibliography = []
 images = []
 plugin = ["dep:wasmi"]
@@ -47,6 +55,8 @@ loading = [
     "dep:toml",
 ]
 lorem = ["dep:lipsum"]
+raw-highlighting = ["dep:syntect", "dep:two-face"]
+color-management = ["dep:moxcms"]
 
 [dependencies.arrayvec]
 version = "0.7.4"
@@ -142,6 +152,7 @@ version = "2"
 
 [dependencies.moxcms]
 version = "0.8.1"
+optional = true
 
 [dependencies.palette]
 version = "0.7.3"
@@ -215,6 +226,7 @@ features = [
     "yaml-load",
 ]
 default-features = false
+optional = true
 
 [dependencies.time]
 version = "0.3.20"
@@ -240,6 +252,7 @@ version = "0.25.0"
 version = "0.4.3"
 features = ["syntect-fancy"]
 default-features = false
+optional = true
 
 [dependencies.typed-arena]
 version = "2"

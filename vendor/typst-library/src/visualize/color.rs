@@ -1,9 +1,12 @@
 use std::fmt::{self, Debug, Formatter};
 use std::hash::{Hash, Hasher};
 use std::str::FromStr;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
+#[cfg(feature = "color-management")]
+use std::sync::LazyLock;
 
 use ecow::{EcoString, EcoVec, eco_format};
+#[cfg(feature = "color-management")]
 use moxcms::{ColorProfile, Layout, RenderingIntent, TransformOptions};
 use palette::encoding::{self, Linear};
 use palette::{
@@ -33,13 +36,16 @@ pub type Luma = palette::luma::Lumaa<encoding::Srgb, f32>;
 /// to convert from CMYK to RGB. It is based on the CGATS TR 001-1995
 /// specification. See
 /// <https://github.com/saucecontrol/Compact-ICC-Profiles#cmyk>.
+#[cfg(feature = "color-management")]
 static CMYK_TO_XYZ: LazyLock<ColorProfile> = LazyLock::new(|| {
     ColorProfile::new_from_slice(typst_assets::icc::CMYK_TO_XYZ).unwrap()
 });
 
 /// The target sRGB profile.
+#[cfg(feature = "color-management")]
 static SRGB_PROFILE: LazyLock<ColorProfile> = LazyLock::new(ColorProfile::new_srgb);
 
+#[cfg(feature = "color-management")]
 static TO_SRGB: LazyLock<Arc<moxcms::Transform8BitExecutor>> = LazyLock::new(|| {
     CMYK_TO_XYZ
         .create_transform_8bit(
@@ -2211,25 +2217,39 @@ impl Cmyk {
     }
 
     fn to_rgba(self) -> Rgb {
-        let mut dest: [u8; 3] = [0; 3];
-        TO_SRGB
-            .transform(
-                &[
-                    (self.c * 255.0).round() as u8,
-                    (self.m * 255.0).round() as u8,
-                    (self.y * 255.0).round() as u8,
-                    (self.k * 255.0).round() as u8,
-                ],
-                &mut dest,
-            )
-            .unwrap();
+        #[cfg(feature = "color-management")]
+        {
+            let mut dest: [u8; 3] = [0; 3];
+            TO_SRGB
+                .transform(
+                    &[
+                        (self.c * 255.0).round() as u8,
+                        (self.m * 255.0).round() as u8,
+                        (self.y * 255.0).round() as u8,
+                        (self.k * 255.0).round() as u8,
+                    ],
+                    &mut dest,
+                )
+                .unwrap();
 
-        Rgb::new(
-            f32::from(dest[0]) / 255.0,
-            f32::from(dest[1]) / 255.0,
-            f32::from(dest[2]) / 255.0,
-            1.0,
-        )
+            Rgb::new(
+                f32::from(dest[0]) / 255.0,
+                f32::from(dest[1]) / 255.0,
+                f32::from(dest[2]) / 255.0,
+                1.0,
+            )
+        }
+
+        #[cfg(not(feature = "color-management"))]
+        {
+            let scale = 1.0 - self.k;
+            Rgb::new(
+                (1.0 - self.c) * scale,
+                (1.0 - self.m) * scale,
+                (1.0 - self.y) * scale,
+                1.0,
+            )
+        }
     }
 
     fn lighten(self, factor: f32) -> Self {

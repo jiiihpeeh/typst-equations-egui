@@ -67,7 +67,7 @@ references.
    image layout module.
 4. `typst-realize`: add `html` and `bibliography` gates.
 5. `typst`: add matching `html`/`full` features and routine-table stubs.
-6. Optional: raw highlighting and ICU/text trimming.
+6. Optional: raw highlighting, ICC color management and ICU/text trimming.
 
 Each PR should keep full builds behavior-identical and include a feature-matrix
 CI job.

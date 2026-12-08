@@ -1,31 +1,42 @@
+#[cfg(feature = "raw-highlighting")]
 use std::cell::LazyCell;
+#[cfg(feature = "raw-highlighting")]
 use std::ops::Range;
+#[cfg(feature = "raw-highlighting")]
 use std::sync::{Arc, LazyLock};
 
 use comemo::Tracked;
 use ecow::{EcoString, EcoVec};
+#[cfg(feature = "raw-highlighting")]
 use syntect::highlighting::{self as synt};
+#[cfg(feature = "raw-highlighting")]
 use syntect::parsing::{ParseSyntaxError, SyntaxDefinition, SyntaxSet, SyntaxSetBuilder};
-use typst_syntax::{LinkedNode, Span, Spanned, split_newlines};
+#[cfg(feature = "raw-highlighting")]
+use typst_syntax::LinkedNode;
+use typst_syntax::{Span, Spanned, split_newlines};
+#[cfg(feature = "raw-highlighting")]
 use typst_utils::ManuallyHash;
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::Lang;
 use crate::World;
-use crate::diag::{
-    LineCol, LoadError, LoadResult, LoadedWithin, ReportTextPos, SourceResult,
-};
+#[cfg(feature = "raw-highlighting")]
+use crate::diag::{LineCol, ReportTextPos};
+use crate::diag::{LoadError, LoadResult, LoadedWithin, SourceResult};
 use crate::engine::Engine;
 use crate::foundations::{
     Bytes, Content, Derived, OneOrMultiple, Packed, PlainText, ShowSet, Smart,
-    StyleChain, Styles, Synthesize, Target, TargetElem, cast, elem, scope,
+    StyleChain, Styles, Synthesize, cast, elem, scope,
 };
+#[cfg(feature = "raw-highlighting")]
+use crate::foundations::{Target, TargetElem};
 use crate::introspection::{Locatable, Tagged};
 use crate::layout::{Em, HAlignment};
 use crate::loading::{DataSource, Load};
 use crate::model::{Figurable, ParElem};
 use crate::routines::Routines;
 use crate::text::{FontFamily, FontList, LocalName, TextElem, TextSize};
+#[cfg(feature = "raw-highlighting")]
 use crate::visualize::Color;
 
 /// Raw text with optional syntax highlighting.
@@ -463,21 +474,23 @@ impl RawElem {
 impl RawElem {
     /// The supported language names and tags.
     pub fn languages() -> Vec<(&'static str, Vec<&'static str>)> {
-        RAW_SYNTAXES
-            .syntaxes()
-            .iter()
-            .map(|syntax| {
-                (
-                    syntax.name.as_str(),
-                    syntax.file_extensions.iter().map(|s| s.as_str()).collect(),
-                )
-            })
-            .chain([
-                ("Typst", vec!["typ"]),
-                ("Typst (code)", vec!["typc"]),
-                ("Typst (math)", vec!["typm"]),
-            ])
-            .collect()
+        let mut languages = Vec::new();
+
+        #[cfg(feature = "raw-highlighting")]
+        languages.extend(RAW_SYNTAXES.syntaxes().iter().map(|syntax| {
+            (
+                syntax.name.as_str(),
+                syntax.file_extensions.iter().map(|s| s.as_str()).collect(),
+            )
+        }));
+
+        languages.extend([
+            ("Typst", vec!["typ"]),
+            ("Typst (code)", vec!["typc"]),
+            ("Typst (math)", vec!["typm"]),
+        ]);
+
+        languages
     }
 }
 
@@ -498,130 +511,150 @@ impl Packed<RawElem> {
     fn highlight(&self, routines: &Routines, styles: StyleChain) -> Vec<Packed<RawLine>> {
         let elem = self.as_ref();
         let lines = preprocess(&elem.text, styles, self.span());
-
         let count = lines.len() as i64;
-        let lang = elem
-            .lang
-            .get_ref(styles)
-            .as_ref()
-            .map(|s| s.to_lowercase())
-            .or(Some("txt".into()));
 
-        let non_highlighted_result = |lines: EcoVec<(EcoString, Span)>| {
-            lines.into_iter().enumerate().map(|(i, (line, line_span))| {
-                Packed::new(RawLine::new(
-                    i as i64 + 1,
-                    count,
-                    line.clone(),
-                    TextElem::packed(line).spanned(line_span),
-                ))
-                .spanned(line_span)
-            })
-        };
+        #[cfg(not(feature = "raw-highlighting"))]
+        {
+            let _ = routines;
+            return unhighlighted(lines, count);
+        }
 
-        let syntaxes = LazyCell::new(|| elem.syntaxes.get_cloned(styles));
-        let theme: &synt::Theme = match elem.theme.get_ref(styles) {
-            Smart::Auto => &RAW_THEME,
-            Smart::Custom(Some(theme)) => theme.derived.get(),
-            Smart::Custom(None) => return non_highlighted_result(lines).collect(),
-        };
+        #[cfg(feature = "raw-highlighting")]
+        {
+            let lang = elem
+                .lang
+                .get_ref(styles)
+                .as_ref()
+                .map(|s| s.to_lowercase())
+                .or(Some("txt".into()));
 
-        let foreground = theme.settings.foreground.unwrap_or(synt::Color::BLACK);
-        let target = styles.get(TargetElem::target);
+            let non_highlighted_result =
+                |lines: EcoVec<(EcoString, Span)>| unhighlighted(lines, count);
 
-        let mut seq = vec![];
-        if matches!(lang.as_deref(), Some("typ" | "typst" | "typc" | "typm")) {
-            let text =
-                lines.iter().map(|(s, _)| s.clone()).collect::<Vec<_>>().join("\n");
-            let root = match lang.as_deref() {
-                Some("typc") => typst_syntax::parse_code(&text),
-                Some("typm") => typst_syntax::parse_math(&text),
-                _ => typst_syntax::parse(&text),
+            let syntaxes = LazyCell::new(|| elem.syntaxes.get_cloned(styles));
+            let theme: &synt::Theme = match elem.theme.get_ref(styles) {
+                Smart::Auto => &RAW_THEME,
+                Smart::Custom(Some(theme)) => theme.derived.get(),
+                Smart::Custom(None) => return non_highlighted_result(lines),
             };
 
-            ThemedHighlighter::new(
-                &text,
-                LinkedNode::new(&root),
-                synt::Highlighter::new(theme),
-                &mut |i, _, range, style| {
-                    // Find span and start of line.
-                    // Note: Dedent is already applied to the text
-                    let span = lines.get(i).map_or_else(Span::detached, |l| l.1);
-                    let span_offset = text[..range.start]
-                        .rfind('\n')
-                        .map_or(0, |i| range.start - (i + 1));
-                    styled(
-                        routines,
-                        target,
-                        &text[range],
-                        foreground,
-                        style,
-                        span,
-                        span_offset,
-                    )
-                },
-                &mut |i, range, line| {
-                    let span = lines.get(i).map_or_else(Span::detached, |l| l.1);
+            let foreground = theme.settings.foreground.unwrap_or(synt::Color::BLACK);
+            let target = styles.get(TargetElem::target);
+
+            let mut seq = vec![];
+            if matches!(lang.as_deref(), Some("typ" | "typst" | "typc" | "typm")) {
+                let text =
+                    lines.iter().map(|(s, _)| s.clone()).collect::<Vec<_>>().join("\n");
+                let root = match lang.as_deref() {
+                    Some("typc") => typst_syntax::parse_code(&text),
+                    Some("typm") => typst_syntax::parse_math(&text),
+                    _ => typst_syntax::parse(&text),
+                };
+
+                ThemedHighlighter::new(
+                    &text,
+                    LinkedNode::new(&root),
+                    synt::Highlighter::new(theme),
+                    &mut |i, _, range, style| {
+                        // Find span and start of line.
+                        // Note: Dedent is already applied to the text
+                        let span = lines.get(i).map_or_else(Span::detached, |l| l.1);
+                        let span_offset = text[..range.start]
+                            .rfind('\n')
+                            .map_or(0, |i| range.start - (i + 1));
+                        styled(
+                            routines,
+                            target,
+                            &text[range],
+                            foreground,
+                            style,
+                            span,
+                            span_offset,
+                        )
+                    },
+                    &mut |i, range, line| {
+                        let span = lines.get(i).map_or_else(Span::detached, |l| l.1);
+                        seq.push(
+                            Packed::new(RawLine::new(
+                                (i + 1) as i64,
+                                count,
+                                EcoString::from(&text[range]),
+                                Content::sequence(line.drain(..)),
+                            ))
+                            .spanned(span),
+                        );
+                    },
+                )
+                .highlight();
+            } else if let Some((syntax_set, syntax)) = lang.and_then(|token| {
+                // Prefer user-provided syntaxes over built-in ones.
+                syntaxes
+                    .derived
+                    .iter()
+                    .map(|syntax| syntax.get())
+                    .chain(std::iter::once(&*RAW_SYNTAXES))
+                    .find_map(|set| {
+                        set.find_syntax_by_token(&token).map(|syntax| (set, syntax))
+                    })
+            }) {
+                let mut highlighter = syntect::easy::HighlightLines::new(syntax, theme);
+                for (i, (line, line_span)) in lines.into_iter().enumerate() {
+                    let mut line_content = vec![];
+                    let mut span_offset = 0;
+                    for (style, piece) in highlighter
+                        .highlight_line(line.as_str(), syntax_set)
+                        .into_iter()
+                        .flatten()
+                    {
+                        line_content.push(styled(
+                            routines,
+                            target,
+                            piece,
+                            foreground,
+                            style,
+                            line_span,
+                            span_offset,
+                        ));
+                        span_offset += piece.len();
+                    }
+
                     seq.push(
                         Packed::new(RawLine::new(
-                            (i + 1) as i64,
+                            i as i64 + 1,
                             count,
-                            EcoString::from(&text[range]),
-                            Content::sequence(line.drain(..)),
+                            line,
+                            Content::sequence(line_content),
                         ))
-                        .spanned(span),
+                        .spanned(line_span),
                     );
-                },
-            )
-            .highlight();
-        } else if let Some((syntax_set, syntax)) = lang.and_then(|token| {
-            // Prefer user-provided syntaxes over built-in ones.
-            syntaxes
-                .derived
-                .iter()
-                .map(|syntax| syntax.get())
-                .chain(std::iter::once(&*RAW_SYNTAXES))
-                .find_map(|set| {
-                    set.find_syntax_by_token(&token).map(|syntax| (set, syntax))
-                })
-        }) {
-            let mut highlighter = syntect::easy::HighlightLines::new(syntax, theme);
-            for (i, (line, line_span)) in lines.into_iter().enumerate() {
-                let mut line_content = vec![];
-                let mut span_offset = 0;
-                for (style, piece) in highlighter
-                    .highlight_line(line.as_str(), syntax_set)
-                    .into_iter()
-                    .flatten()
-                {
-                    line_content.push(styled(
-                        routines,
-                        target,
-                        piece,
-                        foreground,
-                        style,
-                        line_span,
-                        span_offset,
-                    ));
-                    span_offset += piece.len();
                 }
+            } else {
+                seq.extend(non_highlighted_result(lines));
+            };
 
-                seq.push(
-                    Packed::new(RawLine::new(
-                        i as i64 + 1,
-                        count,
-                        line,
-                        Content::sequence(line_content),
-                    ))
-                    .spanned(line_span),
-                );
-            }
-        } else {
-            seq.extend(non_highlighted_result(lines));
-        };
-
-        seq
+            seq
+        }
     }
+}
+
+/// Produce unhighlighted raw lines when syntect is unavailable.
+fn unhighlighted(
+    lines: EcoVec<(EcoString, Span)>,
+    count: i64,
+) -> Vec<Packed<RawLine>> {
+    lines
+        .into_iter()
+        .enumerate()
+        .map(|(i, (line, line_span))| {
+            Packed::new(RawLine::new(
+                i as i64 + 1,
+                count,
+                line.clone(),
+                TextElem::packed(line).spanned(line_span),
+            ))
+            .spanned(line_span)
+        })
+        .collect()
 }
 
 impl ShowSet for Packed<RawElem> {
@@ -706,9 +739,11 @@ cast! {
 }
 
 /// A loaded syntax.
+#[cfg(feature = "raw-highlighting")]
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub struct RawSyntax(Arc<ManuallyHash<SyntaxSet>>);
 
+#[cfg(feature = "raw-highlighting")]
 impl RawSyntax {
     /// Load syntaxes from sources.
     fn load(
@@ -747,11 +782,13 @@ impl RawSyntax {
     }
 }
 
+#[cfg(feature = "raw-highlighting")]
 fn format_syntax_error(error: ParseSyntaxError) -> LoadError {
     let pos = syntax_error_pos(&error);
     LoadError::text(pos, "failed to parse syntax", error)
 }
 
+#[cfg(feature = "raw-highlighting")]
 fn syntax_error_pos(error: &ParseSyntaxError) -> ReportTextPos {
     match error {
         ParseSyntaxError::InvalidYaml(scan_error) => {
@@ -766,9 +803,11 @@ fn syntax_error_pos(error: &ParseSyntaxError) -> ReportTextPos {
 }
 
 /// A loaded syntect theme.
+#[cfg(feature = "raw-highlighting")]
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub struct RawTheme(Arc<ManuallyHash<synt::Theme>>);
 
+#[cfg(feature = "raw-highlighting")]
 impl RawTheme {
     /// Load a theme from a data source.
     fn load(
@@ -795,12 +834,68 @@ impl RawTheme {
     }
 }
 
+#[cfg(feature = "raw-highlighting")]
 fn format_theme_error(error: syntect::LoadingError) -> LoadError {
     let pos = match &error {
         syntect::LoadingError::ParseSyntax(err, _) => syntax_error_pos(err),
         _ => ReportTextPos::None,
     };
     LoadError::text(pos, "failed to parse theme", error)
+}
+
+/// A loaded syntax.
+#[cfg(not(feature = "raw-highlighting"))]
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub struct RawSyntax(());
+
+#[cfg(not(feature = "raw-highlighting"))]
+impl RawSyntax {
+    /// Load syntaxes from sources.
+    fn load(
+        world: Tracked<dyn World + '_>,
+        sources: Spanned<OneOrMultiple<DataSource>>,
+    ) -> SourceResult<Derived<OneOrMultiple<DataSource>, Vec<RawSyntax>>> {
+        let loaded = sources.load(world)?;
+        let list = loaded
+            .iter()
+            .map(|data| Self::decode(&data.data).within(data))
+            .collect::<SourceResult<_>>()?;
+        Ok(Derived::new(sources.v, list))
+    }
+
+    /// Decode a syntax from a loaded source.
+    fn decode(_bytes: &Bytes) -> LoadResult<RawSyntax> {
+        Err(LoadError::binary(
+            "failed to load syntaxes",
+            "raw syntax highlighting is not available in this build",
+        ))
+    }
+}
+
+/// A loaded syntect theme.
+#[cfg(not(feature = "raw-highlighting"))]
+#[derive(Debug, Clone, PartialEq, Hash)]
+pub struct RawTheme(());
+
+#[cfg(not(feature = "raw-highlighting"))]
+impl RawTheme {
+    /// Load a theme from a data source.
+    fn load(
+        world: Tracked<dyn World + '_>,
+        source: Spanned<DataSource>,
+    ) -> SourceResult<Derived<DataSource, Self>> {
+        let loaded = source.load(world)?;
+        let theme = Self::decode(&loaded.data).within(&loaded)?;
+        Ok(Derived::new(source.v, theme))
+    }
+
+    /// Decode a theme from bytes.
+    fn decode(_bytes: &Bytes) -> LoadResult<RawTheme> {
+        Err(LoadError::binary(
+            "failed to load theme",
+            "raw syntax highlighting is not available in this build",
+        ))
+    }
 }
 
 /// A highlighted line of raw text.
@@ -836,6 +931,7 @@ impl PlainText for Packed<RawLine> {
 }
 
 /// Wrapper struct for the state required to highlight Typst code.
+#[cfg(feature = "raw-highlighting")]
 struct ThemedHighlighter<'a> {
     /// The code being highlighted.
     code: &'a str,
@@ -858,10 +954,13 @@ struct ThemedHighlighter<'a> {
 }
 
 // Shorthands for highlighter closures.
+#[cfg(feature = "raw-highlighting")]
 type StyleFn<'a> =
     &'a mut dyn FnMut(usize, &LinkedNode, Range<usize>, synt::Style) -> Content;
+#[cfg(feature = "raw-highlighting")]
 type LineFn<'a> = &'a mut dyn FnMut(usize, Range<usize>, &mut Vec<Content>);
 
+#[cfg(feature = "raw-highlighting")]
 impl<'a> ThemedHighlighter<'a> {
     pub fn new(
         code: &'a str,
@@ -966,6 +1065,7 @@ fn preprocess(
 }
 
 /// Style a piece of text with a syntect style.
+#[cfg(feature = "raw-highlighting")]
 fn styled(
     routines: &Routines,
     target: Target,
@@ -1004,16 +1104,19 @@ fn styled(
     body
 }
 
+#[cfg(feature = "raw-highlighting")]
 fn to_typst(synt::Color { r, g, b, a }: synt::Color) -> Color {
     Color::from_u8(r, g, b, a)
 }
 
+#[cfg(feature = "raw-highlighting")]
 fn to_syn(color: Color) -> synt::Color {
     let (r, g, b, a) = color.to_rgb().into_format::<u8, u8>().into_components();
     synt::Color { r, g, b, a }
 }
 
 /// Create a syntect theme item.
+#[cfg(feature = "raw-highlighting")]
 fn item(
     scope: &str,
     color: Option<&str>,
@@ -1060,10 +1163,12 @@ fn align_tabs(text: &str, tab_size: usize) -> EcoString {
 ///
 /// Syntax set is generated from the syntaxes from the `bat` project
 /// <https://github.com/sharkdp/bat/tree/master/assets/syntaxes>
+#[cfg(feature = "raw-highlighting")]
 pub static RAW_SYNTAXES: LazyLock<syntect::parsing::SyntaxSet> =
     LazyLock::new(two_face::syntax::extra_no_newlines);
 
 /// The default theme used for syntax highlighting.
+#[cfg(feature = "raw-highlighting")]
 pub static RAW_THEME: LazyLock<synt::Theme> = LazyLock::new(|| synt::Theme {
     name: Some("Typst Light".into()),
     author: Some("The Typst Project Developers".into()),

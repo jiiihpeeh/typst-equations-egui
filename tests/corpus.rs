@@ -21,6 +21,11 @@ const CORPUS: &[(&str, &str)] = &[
     ("alignment", r"a &= b + c \ d &= e + f"),
     ("text", r#"x = text("speed") / text("time")"#),
     (
+        "raw",
+        r#"#{ show raw: set text(font: "STIX Two Math"); raw("let x = 1", lang: "typ") }"#,
+    ),
+    ("cmyk", r##"#text(fill: cmyk(10%, 20%, 30%, 5%))[x] + y"##),
+    (
         "color",
         r##"#text(fill: rgb("#ff0000"))[red] + #text(fill: rgb("#0000ff"))[blue]"##,
     ),

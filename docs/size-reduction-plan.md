@@ -1,7 +1,7 @@
 # Size reduction plan: equation-only Typst
 
-Status: proposal. The current `release` build is quality-first; this plan explores
-how small the equation renderer can get without sacrificing visual fidelity.
+Status: proposal, partially implemented. The minimal equation-only build is now
+9.8 MiB; the historical baseline below is kept for context.
 
 ## Current baseline
 
@@ -87,9 +87,15 @@ Takeaways:
 - **2026-12-08 — Phase 2c:** gated bibliography/citation reachability
   (`RefElem`, quote label attributions, cite grouping). Minimal renderer-only
   `measure` CLI: 15.0 MiB → **11.5 MiB**. Full and `equations` tests pass.
-- **Target B (11–14 MiB) reached.** Remaining stretch options are raw syntax
-  highlighting (~0.4 MiB), the regex/text stack (~0.7 MiB), color management
-  (~0.1 MiB), ICU/hyphenation (data-heavy) and the core Typst compiler itself.
+- **2026-12-08 — Phase 5a (post-0.2.0):** gated raw syntax highlighting behind
+  `raw-highlighting` with an unhighlighted fallback. Minimal `measure`:
+  11.5 MiB → **10.0 MiB** (12.07 MB → 10.52 MB).
+- **2026-12-08 — Phase 5b (post-0.2.0):** gated ICC color management behind
+  `color-management` with a naive CMYK→sRGB fallback. Minimal `measure`:
+  10.0 MiB → **9.8 MiB** (10,253,352 bytes).
+- **Target C (< 10 MiB) reached.** Default and `full` tests/clippy pass, and
+  equation geometry is unchanged. Remaining stretch options are the regex/text
+  stack (~0.7 MiB) and ICU/hyphenation data (higher risk).
 
 ## Goal
 

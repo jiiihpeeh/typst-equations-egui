@@ -40,9 +40,11 @@ Node.js 22.14.0 on x86_64 Linux.
 | `wasm-bindgen` wrapper, raw `.wasm` | 9.65 MB (9.20 MiB) |
 | `wasm-bindgen` wrapper, `wasm-opt -Oz` + strip | **9.20 MB (8.77 MiB)** |
 
-For comparison, the native renderer-only CLI is ~11.5 MiB with the same
-features. The wasm module is smaller because the aborting panic strategy, LTO
-and `opt-level = "z"` remove unwinding and other native-only code.
+For comparison, the native renderer-only CLI at the `v0.2.0` tag used for this
+harness is ~11.5 MiB with the same features (it is ~9.8 MiB on current `main`
+after the post-release size cuts, which this wasm build predates). The wasm
+module is smaller because the aborting panic strategy, LTO and `opt-level = "z"`
+remove unwinding and other native-only code.
 
 Compile time for the cold `measure` example build (all dependencies, including
 the unused eframe dev-dependencies that Cargo builds for examples) was about

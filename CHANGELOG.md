@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Minimal default build is now **9.8 MiB** (10,253,352 bytes): raw syntax
+  highlighting (`raw-highlighting`) and ICC color management
+  (`color-management`) are opt-in via `full`, with unhighlighted raw text and a
+  naive CMYK→sRGB fallback in the minimal build. The CI size budget is 10 MiB.
 - Added [`docs/wasm-experiment.md`](docs/wasm-experiment.md): the default
   equation-only build compiles and runs for `wasm32-unknown-unknown` through a
   `wasm-bindgen` wrapper (8.8 MiB optimized module, ~8 MiB linear memory,

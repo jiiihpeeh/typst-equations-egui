@@ -165,6 +165,9 @@ These are equation-rendering limitations, not a document-engine roadmap.
 - The `equations` build intentionally omits images, citations/bibliographies,
   HTML export, plugins and general data loading. An equation that calls those
   features is outside the supported scope.
+- Raw blocks in the default build render without syntax highlighting, and CMYK
+  colors use a naive conversion instead of ICC color management. Both are
+  restored by `features = ["full"]`.
 - `max_width` scales the final vector geometry; it does not re-wrap or
   line-break a formula.
 - Compilation is synchronous and cached. There is no async/worker API yet.
@@ -201,17 +204,18 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 
 | binary | features | `release` | `release-size` |
 | --- | --- | --- | --- |
-| `basic` / `inline` | default (`equations`, frame) | — | ~18.4 MiB |
+| `basic` / `inline` | default (`equations`, frame) | — | ~16.8 MiB |
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
-| `measure` | default | — | **~11.5 MiB** |
+| `measure` | default | — | **~9.8 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,
-plugin, general-loader and SVG stacks from the equation path. The remaining size
-is mostly core Typst, font shaping, ICU text data, raw syntax highlighting and
-the standard library. A wasm build of the equation-only path was measured after
-0.2.0: 8.8 MiB optimized module and ~8 MiB linear memory under Node; see
+plugin, general-loader, SVG, raw-highlighting and ICC color-management stacks
+from the equation path. The remaining size is mostly core Typst, font shaping,
+ICU text data and the standard library. A wasm build of the equation-only path
+was measured after 0.2.0 (before these size cuts): 8.8 MiB optimized module and
+~8 MiB linear memory under Node; see
 [`docs/wasm-experiment.md`](docs/wasm-experiment.md).
 
 The default build is equation-only. The smallest renderer-only CLI uses the
@@ -223,9 +227,10 @@ cargo build --profile release-size --example measure
 
 `equations` (and therefore the default build) enables the bundled STIX font but
 leaves out the full Typst document stack: HTML export, bibliography/citations,
-images, plugins, general data loading and the SVG round-trip. It renders directly
-from Typst frames to egui meshes. `measure` is a renderer-only CLI used for size
-and geometry checks.
+images, plugins, general data loading, raw syntax highlighting, ICC color
+management and the SVG round-trip. It renders directly from Typst frames to egui
+meshes. `measure` is a renderer-only CLI used for size and geometry checks.
+`full` restores all of these for parity and debugging.
 
 This minimal path uses vendored, feature-gated Typst crates. It is not
 publishable to crates.io as-is; see `docs/continuation-plan.md` and
