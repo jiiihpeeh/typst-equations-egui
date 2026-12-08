@@ -1,6 +1,6 @@
 [package]
 name = "typst-equations-egui"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Experimental Typst equation renderer for egui: compile Typst math to vector egui meshes"
@@ -22,10 +22,12 @@ all-features = true
 unsafe_code = "forbid"
 
 [features]
-default = ["stix", "full-typst", "svg-backend"]
-stix = []
-# Equation-only build: bundled STIX, minimal Typst, direct frame backend.
+# Equation-only by default: bundled STIX, minimal Typst, direct frame backend.
+default = ["equations"]
 equations = ["stix"]
+# Full parity/debug build: upstream Typst features plus the SVG backend.
+full = ["stix", "full-typst", "svg-backend"]
+stix = []
 full-typst = ["typst/full"]
 svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
 # Forces the direct frame backend while keeping SVG available for parity tests.

@@ -13,6 +13,8 @@ Status after the size-reduction merge (`main` at `443006f`).
 - **Frame/SVG parity done:** `frame-backend` forces the direct backend while
   keeping SVG available. A unit test compares size, baseline and vertex count
   across the representative corpus; all cases match exactly.
+- **Equation-first defaults done:** `default = ["equations"]`, `full` restores
+  the upstream/SVG path, and the crate is version 0.2.0.
 
 ## Current state
 
@@ -246,6 +248,5 @@ Done:
 
 Remaining:
 
-1. Switch defaults to `equations` and bump to `0.2.0`.
-2. Decide distribution.
-3. Revisit the optional sub-10 MiB stretch and wasm.
+1. Decide distribution.
+2. Revisit the optional sub-10 MiB stretch and wasm.

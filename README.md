@@ -7,7 +7,7 @@ into vector egui triangle meshes. The minimal build walks Typst frames directly;
 the full build uses Typst's SVG output. There is no browser, web view, KaTeX or
 rasterized preview in the default path.
 
-Status: **0.1, experimental**. The API is intentionally small and will change
+Status: **0.2, experimental**. The API is intentionally small and will change
 with Typst releases. Native targets only for now; wasm is a later experiment.
 See [`docs/continuation-plan.md`](docs/continuation-plan.md) for the next
 milestones and distribution decisions.
@@ -75,8 +75,8 @@ use typst_equations_egui::egui;
 ```sh
 cargo run --example basic    # live editor, display/inline toggle, size slider
 cargo run --example inline   # inline math with a visible baseline marker
-cargo run --example svg -- "a^2 + b^2 = c^2"  # print the intermediate SVG
 cargo run --example measure  # renderer-only size/metrics smoke test
+cargo run --features full --example svg -- "a^2 + b^2 = c^2"  # intermediate SVG
 ```
 
 ## API
@@ -118,11 +118,11 @@ equation source
   → crop, add padding, translate to (0, 0)
 ```
 
-The default build uses the SVG backend. The `equations` feature set skips SVG
-serialization entirely and walks Typst's frames directly. Either way, glyphs are
-vector outlines and there is no font rasterization after compilation. The SVG
-backend scales coordinates by `0.75` because usvg works in 96-DPI pixels while
-Typst sizes are in points.
+The default `equations` build walks Typst's frames directly. The `full` feature
+restores the SVG backend and the upstream Typst feature set. Either way, glyphs
+are vector outlines and there is no font rasterization after compilation. The
+SVG backend scales coordinates by `0.75` because usvg works in 96-DPI pixels
+while Typst sizes are in points.
 
 For the demo equation, both backends produce identical measurements and
 geometry: `238.9×76.0 pt`, baseline `74.0 pt`, `2176` vertices, and a
@@ -147,7 +147,7 @@ pixel-identical screenshot.
 - Fills, strokes, group opacity and transforms.
 - Recoloring without recompiling.
 - Fit-to-width scaling of the resulting vector geometry.
-- Direct frame backend (default in `equations` builds) and optional SVG backend.
+- Direct frame backend by default; optional SVG backend with the `full` feature.
 
 ## Known limitations
 
@@ -195,48 +195,48 @@ process-wide `comemo` cache is cleared before each compile sample.
 
 Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 
-| binary | includes | `release` | `release-size` |
+| binary | features | `release` | `release-size` |
 | --- | --- | --- | --- |
-| `basic` / `inline` | renderer + eframe/glow/winit | ~39 MiB | ~30 MiB |
-| `svg` | renderer only, SVG backend | ~31 MiB | ~23 MiB |
-| `measure` | renderer only, `equations` + frame backend | — | **~11.5 MiB** |
+| `basic` / `inline` | default (`equations`, frame) | — | ~18.4 MiB |
+| `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
+| `svg` | `full` | ~31 MiB | ~22.9 MiB |
+| `measure` | default | — | **~11.5 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
-~45 MiB and ~36 MiB. The current minimal build removes the HTML, bibliography,
-image, plugin, general-loader and SVG stacks from the equation path. The
-remaining size is mostly core Typst, font shaping, ICU text data, raw syntax
-highlighting and the standard library. A wasm build has not been measured;
-expect a substantial module because the compiler is included.
+~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,
+plugin, general-loader and SVG stacks from the equation path. The remaining size
+is mostly core Typst, font shaping, ICU text data, raw syntax highlighting and
+the standard library. A wasm build has not been measured; expect a substantial
+module because the compiler is included.
 
-For the smallest native binary, use the equation-only feature set with the
+The default build is equation-only. The smallest renderer-only CLI uses the
 opt-in size profile:
 
 ```sh
-cargo build --profile release-size --no-default-features \
-    --features equations --example measure
+cargo build --profile release-size --example measure
 ```
 
-The `equations` feature enables the bundled STIX font but leaves out the full
-Typst document stack: HTML export, bibliography/citations, images, plugins,
-general data loading and the SVG round-trip. It renders directly from Typst
-frames to egui meshes. `measure` is a renderer-only CLI used for size and
-geometry checks.
+`equations` (and therefore the default build) enables the bundled STIX font but
+leaves out the full Typst document stack: HTML export, bibliography/citations,
+images, plugins, general data loading and the SVG round-trip. It renders directly
+from Typst frames to egui meshes. `measure` is a renderer-only CLI used for size
+and geometry checks.
 
 This minimal path uses vendored, feature-gated Typst crates. It is not
-publishable to crates.io as-is; see `docs/size-reduction-plan.md` for the
-distribution options.
+publishable to crates.io as-is; see `docs/continuation-plan.md` and
+`docs/size-reduction-plan.md` for the distribution options.
 
-The default feature set keeps the full Typst path plus the SVG backend:
+Use the `full` feature for the upstream Typst path and the SVG backend:
 
 ```sh
-cargo build --profile release-size --example svg
+cargo build --profile release-size --features full --example svg
 ```
 
-It enables `opt-level = "z"` and `panic = "abort"`, trading some compile speed
-for size. With `panic = "abort"`, a Typst panic terminates the process instead
-of becoming `Error::Panic`; use the default `release` profile if you need the
-panic boundary. Disabling the default `stix` feature also removes the bundled
-~819 KiB math font when you supply your own.
+`release-size` enables `opt-level = "z"` and `panic = "abort"`, trading some
+compile speed for size. With `panic = "abort"`, a Typst panic terminates the
+process instead of becoming `Error::Panic`; use the default `release` profile if
+you need the panic boundary. Disabling the default `stix` feature also removes
+the bundled ~819 KiB math font when you supply your own.
 
 These numbers are a snapshot, not a guarantee. Run
 `cargo test --release -- --ignored --nocapture` and build the examples locally
