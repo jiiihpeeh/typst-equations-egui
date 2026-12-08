@@ -1,8 +1,9 @@
-use typst::foundations::Bytes;
+use typst::LibraryExt;
 use typst::syntax::Source;
-use typst::text::{Font, FontBook};
-use typst::{Library, LibraryExt};
 use typst_layout::PagedDocument;
+use typst_library::Library;
+use typst_library::foundations::Bytes;
+use typst_library::text::{Font, FontBook};
 
 use crate::error::Error;
 use crate::world::MathWorld;
