@@ -9,6 +9,7 @@ use crate::error::Error;
 use crate::world::MathWorld;
 
 /// The SVG for one formula plus the information the mesh converter needs.
+#[cfg(feature = "svg-backend")]
 pub(crate) struct SvgOutput {
     pub(crate) svg: String,
     /// Distance from the top of the SVG to the math baseline, in Typst points.
@@ -70,7 +71,13 @@ impl Engine {
         &self.families
     }
 
-    pub(crate) fn svg(&self, math: &str, size_pt: f32, display: bool) -> Result<SvgOutput, Error> {
+    /// Compile one equation and return its document plus baseline.
+    pub(crate) fn compile(
+        &self,
+        math: &str,
+        size_pt: f32,
+        display: bool,
+    ) -> Result<(PagedDocument, f32), Error> {
         let source = self.source(math, size_pt, display);
         let world = MathWorld::new(
             self.library.clone(),
@@ -95,6 +102,16 @@ impl Engine {
             .first()
             .ok_or_else(|| Error::Compile("Typst produced no pages".to_string()))?;
         let baseline = page.frame.baseline().to_pt() as f32;
+        Ok((document, baseline))
+    }
+
+    #[cfg(feature = "svg-backend")]
+    pub(crate) fn svg(&self, math: &str, size_pt: f32, display: bool) -> Result<SvgOutput, Error> {
+        let (document, baseline) = self.compile(math, size_pt, display)?;
+        let page = document
+            .pages()
+            .first()
+            .ok_or_else(|| Error::Compile("Typst produced no pages".to_string()))?;
         let svg = typst_svg::svg(page, &typst_svg::SvgOptions::default());
         Ok(SvgOutput { svg, baseline })
     }

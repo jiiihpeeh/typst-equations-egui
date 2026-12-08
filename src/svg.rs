@@ -2,6 +2,7 @@ use egui::{Color32, Pos2, Shape, Vec2};
 use lyon_tessellation::{
     BuffersBuilder, FillOptions, FillTessellator, StrokeOptions, StrokeTessellator, VertexBuffers,
 };
+#[cfg(feature = "svg-backend")]
 use tiny_skia_path::{Path as SkPath, Transform};
 
 use crate::error::Error;
@@ -62,6 +63,7 @@ impl Scene {
 /// `scale` converts SVG pixels (96 DPI) to egui points; Typst sizes are in
 /// points, so callers use `0.75`. `baseline` is the Typst frame baseline in
 /// points, measured from the top of the page.
+#[cfg(feature = "svg-backend")]
 pub(crate) fn svg_to_scene(svg: &str, scale: f32, baseline: f32) -> Result<Scene, Error> {
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default())
         .map_err(|error| Error::Svg(error.to_string()))?;
@@ -73,6 +75,7 @@ pub(crate) fn svg_to_scene(svg: &str, scale: f32, baseline: f32) -> Result<Scene
     scene.finish(baseline)
 }
 
+#[cfg(feature = "svg-backend")]
 fn walk(
     node: &usvg::Node,
     opacity: f32,
@@ -159,6 +162,7 @@ fn walk(
     Ok(())
 }
 
+#[cfg(feature = "svg-backend")]
 fn check_paint(paint: &usvg::Paint, role: &str) -> Result<(), Error> {
     match paint {
         usvg::Paint::Color(_) => Ok(()),
@@ -169,6 +173,7 @@ fn check_paint(paint: &usvg::Paint, role: &str) -> Result<(), Error> {
     }
 }
 
+#[cfg(feature = "svg-backend")]
 fn scaled(transform: Transform, scale: f32) -> Transform {
     Transform {
         sx: transform.sx * scale,
@@ -180,14 +185,14 @@ fn scaled(transform: Transform, scale: f32) -> Transform {
     }
 }
 
-struct SceneBuilder {
+pub(crate) struct SceneBuilder {
     vertices: Vec<egui::epaint::Vertex>,
     indices: Vec<u32>,
     too_complex: bool,
 }
 
 impl SceneBuilder {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             vertices: Vec::new(),
             indices: Vec::new(),
@@ -195,17 +200,27 @@ impl SceneBuilder {
         }
     }
 
+    #[cfg(feature = "svg-backend")]
     fn fill(&mut self, path: &SkPath, rule: lyon_tessellation::FillRule, alpha: f32) {
         let Some(path) = to_lyon(path) else {
             return;
         };
+        self.fill_path(&path, rule, alpha);
+    }
+
+    pub(crate) fn fill_path(
+        &mut self,
+        path: &lyon_tessellation::path::Path,
+        rule: lyon_tessellation::FillRule,
+        alpha: f32,
+    ) {
         let mut buffers = VertexBuffers::<Pos2, u32>::new();
         let mut tessellator = FillTessellator::new();
         let options = FillOptions::default()
             .with_fill_rule(rule)
             .with_tolerance(TESSELLATION_TOLERANCE);
         let built = tessellator.tessellate_path(
-            &path,
+            path,
             &options,
             &mut BuffersBuilder::new(&mut buffers, |vertex: lyon_tessellation::FillVertex| {
                 Pos2::new(vertex.position().x, vertex.position().y)
@@ -216,6 +231,7 @@ impl SceneBuilder {
         }
     }
 
+    #[cfg(feature = "svg-backend")]
     fn stroke(
         &mut self,
         path: &SkPath,
@@ -228,8 +244,6 @@ impl SceneBuilder {
         let Some(path) = to_lyon(path) else {
             return;
         };
-        let mut buffers = VertexBuffers::<Pos2, u32>::new();
-        let mut tessellator = StrokeTessellator::new();
         let cap = match cap {
             usvg::LineCap::Butt => lyon_tessellation::LineCap::Butt,
             usvg::LineCap::Round => lyon_tessellation::LineCap::Round,
@@ -241,6 +255,20 @@ impl SceneBuilder {
             usvg::LineJoin::Round => lyon_tessellation::LineJoin::Round,
             usvg::LineJoin::Bevel => lyon_tessellation::LineJoin::Bevel,
         };
+        self.stroke_path(&path, width, alpha, cap, join, miter);
+    }
+
+    pub(crate) fn stroke_path(
+        &mut self,
+        path: &lyon_tessellation::path::Path,
+        width: f32,
+        alpha: f32,
+        cap: lyon_tessellation::LineCap,
+        join: lyon_tessellation::LineJoin,
+        miter: f32,
+    ) {
+        let mut buffers = VertexBuffers::<Pos2, u32>::new();
+        let mut tessellator = StrokeTessellator::new();
         let options = StrokeOptions::default()
             .with_tolerance(TESSELLATION_TOLERANCE)
             .with_line_width(width.max(0.1))
@@ -248,7 +276,7 @@ impl SceneBuilder {
             .with_line_join(join)
             .with_miter_limit(miter.max(1.0));
         let built = tessellator.tessellate_path(
-            &path,
+            path,
             &options,
             &mut BuffersBuilder::new(&mut buffers, |vertex: lyon_tessellation::StrokeVertex| {
                 Pos2::new(vertex.position().x, vertex.position().y)
@@ -284,7 +312,7 @@ impl SceneBuilder {
             .extend(buffers.indices.into_iter().map(|index| index + base));
     }
 
-    fn finish(mut self, baseline: f32) -> Result<Scene, Error> {
+    pub(crate) fn finish(mut self, baseline: f32) -> Result<Scene, Error> {
         if self.too_complex {
             return Err(Error::TooComplex {
                 vertices: MAX_VERTICES + 1,
@@ -330,6 +358,7 @@ impl SceneBuilder {
     }
 }
 
+#[cfg(feature = "svg-backend")]
 fn to_lyon(path: &SkPath) -> Option<lyon_tessellation::path::Path> {
     let mut builder = lyon_tessellation::path::Path::builder();
     let mut open = false;
@@ -378,7 +407,7 @@ fn to_lyon(path: &SkPath) -> Option<lyon_tessellation::path::Path> {
     Some(builder.build())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "svg-backend"))]
 mod tests {
     use super::*;
 

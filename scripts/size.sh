@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# Build the renderer-only example and report its size.
+# Build a renderer-only example and report its size.
 #
 # Usage:
-#   scripts/size.sh                 # release-size profile
-#   PROFILE=release scripts/size.sh # quality-first release profile
+#   scripts/size.sh                                  # default features
+#   FEATURES=stix scripts/size.sh                    # minimal fork
+#   PROFILE=release FEATURES=stix scripts/size.sh    # quality profile
+#   EXAMPLE=svg FEATURES=stix scripts/size.sh        # needs svg-backend
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 
 profile=${PROFILE:-release-size}
-example=${EXAMPLE:-svg}
+example=${EXAMPLE:-measure}
 
-cargo build --profile "$profile" --example "$example"
+args=(--profile "$profile" --example "$example")
+if [ -n "${FEATURES:-}" ]; then
+  args+=(--no-default-features --features "$FEATURES")
+fi
+
+cargo build "${args[@]}"
 
 bin="target/$profile/examples/$example"
 bytes=$(wc -c < "$bin")

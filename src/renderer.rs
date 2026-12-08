@@ -5,7 +5,11 @@ use egui::{Color32, Response, Sense, Shape, Ui, Vec2};
 
 use crate::engine::Engine;
 use crate::error::Error;
-use crate::svg::{Scene, svg_to_scene};
+#[cfg(not(feature = "svg-backend"))]
+use crate::frame::frame_to_scene;
+use crate::svg::Scene;
+#[cfg(feature = "svg-backend")]
+use crate::svg::svg_to_scene;
 
 /// Maximum accepted equation source length in bytes.
 const MAX_SOURCE_BYTES: usize = 16 * 1024;
@@ -16,6 +20,7 @@ const CACHE_MAX_ENTRIES: usize = 64;
 /// Approximate maximum memory used by cached scenes.
 const CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
 /// SVG pixels are 96 DPI; Typst measurements are in 72 DPI points.
+#[cfg(feature = "svg-backend")]
 const SVG_TO_POINT_SCALE: f32 = 0.75;
 
 /// Options for one render.
@@ -192,8 +197,22 @@ impl TypstRenderer {
         // every possible input. Catch an unwind here so a malformed formula
         // becomes an `Error` instead of taking down the caller's UI thread.
         let scene = match catch_unwind(AssertUnwindSafe(|| {
-            let output = self.engine.svg(math, options.size_pt, options.display)?;
-            svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
+            #[cfg(feature = "svg-backend")]
+            {
+                let output = self.engine.svg(math, options.size_pt, options.display)?;
+                svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
+            }
+            #[cfg(not(feature = "svg-backend"))]
+            {
+                let (document, baseline) =
+                    self.engine
+                        .compile(math, options.size_pt, options.display)?;
+                let page = document
+                    .pages()
+                    .first()
+                    .ok_or_else(|| Error::Compile("Typst produced no pages".to_string()))?;
+                frame_to_scene(&page.frame, baseline)
+            }
         })) {
             Ok(result) => result?,
             Err(payload) => return Err(Error::Panic(panic_message(payload))),
@@ -233,11 +252,22 @@ impl TypstRenderer {
     /// Return the intermediate SVG instead of egui geometry.
     ///
     /// `options.color` and `options.max_width` do not affect the SVG and are
-    /// ignored.
+    /// ignored. Requires the `svg-backend` feature.
+    #[cfg(feature = "svg-backend")]
     pub fn render_svg(&self, math: &str, options: &RenderOptions) -> Result<String, Error> {
         validate_math(math)?;
         validate_options(options)?;
         Ok(self.engine.svg(math, options.size_pt, options.display)?.svg)
+    }
+
+    /// SVG output is unavailable in this build.
+    #[cfg(not(feature = "svg-backend"))]
+    pub fn render_svg(&self, math: &str, options: &RenderOptions) -> Result<String, Error> {
+        validate_math(math)?;
+        validate_options(options)?;
+        Err(Error::Unsupported(
+            "SVG backend is disabled in this build".to_string(),
+        ))
     }
 
     /// Number of compiled scenes currently cached. Intended for diagnostics
