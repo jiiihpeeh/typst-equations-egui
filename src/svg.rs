@@ -1,3 +1,5 @@
+use std::fmt::Write as _;
+
 use egui::{Color32, Pos2, Shape, Vec2};
 use lyon_tessellation::{
     BuffersBuilder, FillOptions, FillTessellator, StrokeOptions, StrokeTessellator, VertexBuffers,
@@ -24,11 +26,34 @@ const TESSELLATION_TOLERANCE: f32 = 0.01;
 /// produced, so changing themes does not require recompiling Typst.
 #[derive(Clone)]
 pub(crate) struct Scene {
-    vertices: Vec<egui::epaint::Vertex>,
-    indices: Vec<u32>,
+    pub(crate) vertices: Vec<egui::epaint::Vertex>,
+    pub(crate) indices: Vec<u32>,
+    paths: Vec<PathOp>,
+    /// Translation applied to the tessellated vertices while cropping.
+    offset: Vec2,
     pub(crate) size: Vec2,
     /// Distance from the top of the cropped scene to the math baseline.
     pub(crate) baseline: f32,
+}
+
+/// One fill or stroke operation, kept before tessellation so the scene can also
+/// be written back out as a resolution-independent SVG.
+#[derive(Clone)]
+struct PathOp {
+    path: lyon_tessellation::path::Path,
+    style: PathStyle,
+    alpha: f32,
+}
+
+#[derive(Clone, Copy)]
+enum PathStyle {
+    Fill(lyon_tessellation::FillRule),
+    Stroke {
+        width: f32,
+        cap: lyon_tessellation::LineCap,
+        join: lyon_tessellation::LineJoin,
+        miter: f32,
+    },
 }
 
 impl Scene {
@@ -51,10 +76,119 @@ impl Scene {
         vec![Shape::mesh(mesh)]
     }
 
+    /// Serialize the scene as a standalone SVG document.
+    ///
+    /// Coordinates are egui points, which map one-to-one to SVG user units.
+    /// The scene is monochrome, so `color` replaces all Typst fill colors and
+    /// per-operation alpha is preserved.
+    pub(crate) fn svg(&self, color: Color32) -> String {
+        let width = self.size.x;
+        let height = self.size.y;
+        let mut out = String::new();
+        let _ = write!(
+            out,
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width:.3}" height="{height:.3}" viewBox="0 0 {width:.3} {height:.3}">"#
+        );
+
+        let rgb = format!("#{:02x}{:02x}{:02x}", color.r(), color.g(), color.b());
+        for op in &self.paths {
+            let alpha = op.alpha.clamp(0.0, 1.0) * (color.a() as f32 / 255.0);
+            if alpha <= 0.0 {
+                continue;
+            }
+            match op.style {
+                PathStyle::Fill(rule) => {
+                    let rule = match rule {
+                        lyon_tessellation::FillRule::NonZero => "nonzero",
+                        lyon_tessellation::FillRule::EvenOdd => "evenodd",
+                    };
+                    out.push_str("<path d=\"");
+                    write_path_data(&mut out, &op.path, self.offset);
+                    let _ = write!(
+                        out,
+                        r#"" fill="{rgb}" fill-opacity="{alpha:.3}" fill-rule="{rule}"/>"#
+                    );
+                }
+                PathStyle::Stroke {
+                    width,
+                    cap,
+                    join,
+                    miter,
+                } => {
+                    let cap = match cap {
+                        lyon_tessellation::LineCap::Butt => "butt",
+                        lyon_tessellation::LineCap::Round => "round",
+                        lyon_tessellation::LineCap::Square => "square",
+                    };
+                    let join = match join {
+                        lyon_tessellation::LineJoin::Miter => "miter",
+                        lyon_tessellation::LineJoin::MiterClip => "miter-clip",
+                        lyon_tessellation::LineJoin::Round => "round",
+                        lyon_tessellation::LineJoin::Bevel => "bevel",
+                    };
+                    out.push_str("<path d=\"");
+                    write_path_data(&mut out, &op.path, self.offset);
+                    let _ = write!(
+                        out,
+                        r#"" fill="none" stroke="{rgb}" stroke-opacity="{alpha:.3}" stroke-width="{width:.3}" stroke-linecap="{cap}" stroke-linejoin="{join}" stroke-miterlimit="{miter:.3}"/>"#
+                    );
+                }
+            }
+        }
+
+        out.push_str("</svg>");
+        out
+    }
+
     /// Approximate heap usage, used by the renderer's LRU cache.
     pub(crate) fn byte_size(&self) -> usize {
+        let path_bytes = self
+            .paths
+            .iter()
+            .map(|op| 32 + op.path.iter().count() * std::mem::size_of::<f32>() * 3)
+            .sum::<usize>();
         self.vertices.len() * std::mem::size_of::<egui::epaint::Vertex>()
             + self.indices.len() * std::mem::size_of::<u32>()
+            + path_bytes
+    }
+}
+
+fn write_path_data(out: &mut String, path: &lyon_tessellation::path::Path, offset: Vec2) {
+    for event in path.iter() {
+        match event {
+            lyon_tessellation::path::Event::Begin { at } => {
+                let _ = write!(out, "M{:.3} {:.3}", at.x + offset.x, at.y + offset.y);
+            }
+            lyon_tessellation::path::Event::Line { to, .. } => {
+                let _ = write!(out, "L{:.3} {:.3}", to.x + offset.x, to.y + offset.y);
+            }
+            lyon_tessellation::path::Event::Quadratic { ctrl, to, .. } => {
+                let _ = write!(
+                    out,
+                    "Q{:.3} {:.3} {:.3} {:.3}",
+                    ctrl.x + offset.x,
+                    ctrl.y + offset.y,
+                    to.x + offset.x,
+                    to.y + offset.y
+                );
+            }
+            lyon_tessellation::path::Event::Cubic {
+                ctrl1, ctrl2, to, ..
+            } => {
+                let _ = write!(
+                    out,
+                    "C{:.3} {:.3} {:.3} {:.3} {:.3} {:.3}",
+                    ctrl1.x + offset.x,
+                    ctrl1.y + offset.y,
+                    ctrl2.x + offset.x,
+                    ctrl2.y + offset.y,
+                    to.x + offset.x,
+                    to.y + offset.y
+                );
+            }
+            lyon_tessellation::path::Event::End { close: true, .. } => out.push('Z'),
+            lyon_tessellation::path::Event::End { close: false, .. } => {}
+        }
     }
 }
 
@@ -188,6 +322,7 @@ fn scaled(transform: Transform, scale: f32) -> Transform {
 pub(crate) struct SceneBuilder {
     vertices: Vec<egui::epaint::Vertex>,
     indices: Vec<u32>,
+    paths: Vec<PathOp>,
     too_complex: bool,
 }
 
@@ -196,6 +331,7 @@ impl SceneBuilder {
         Self {
             vertices: Vec::new(),
             indices: Vec::new(),
+            paths: Vec::new(),
             too_complex: false,
         }
     }
@@ -214,6 +350,13 @@ impl SceneBuilder {
         rule: lyon_tessellation::FillRule,
         alpha: f32,
     ) {
+        if !self.too_complex {
+            self.paths.push(PathOp {
+                path: path.clone(),
+                style: PathStyle::Fill(rule),
+                alpha,
+            });
+        }
         let mut buffers = VertexBuffers::<Pos2, u32>::new();
         let mut tessellator = FillTessellator::new();
         let options = FillOptions::default()
@@ -267,6 +410,18 @@ impl SceneBuilder {
         join: lyon_tessellation::LineJoin,
         miter: f32,
     ) {
+        if !self.too_complex {
+            self.paths.push(PathOp {
+                path: path.clone(),
+                style: PathStyle::Stroke {
+                    width: width.max(0.1),
+                    cap,
+                    join,
+                    miter: miter.max(1.0),
+                },
+                alpha,
+            });
+        }
         let mut buffers = VertexBuffers::<Pos2, u32>::new();
         let mut tessellator = StrokeTessellator::new();
         let options = StrokeOptions::default()
@@ -322,7 +477,6 @@ impl SceneBuilder {
         if self.vertices.is_empty() || self.indices.is_empty() {
             return Err(Error::Empty);
         }
-
         let mut min = Pos2::new(f32::INFINITY, f32::INFINITY);
         let mut max = Pos2::new(f32::NEG_INFINITY, f32::NEG_INFINITY);
         for vertex in &self.vertices {
@@ -352,6 +506,8 @@ impl SceneBuilder {
         Ok(Scene {
             vertices: self.vertices,
             indices: self.indices,
+            paths: std::mem::take(&mut self.paths),
+            offset,
             size,
             baseline,
         })

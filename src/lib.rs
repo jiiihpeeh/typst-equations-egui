@@ -19,6 +19,10 @@
 //! for inline alignment. [`TypstRenderer::paint`] is a convenience for the
 //! common display-math case.
 //!
+//! [`TypstRenderer::render_svg`] and [`TypstRenderer::render_png`] export the
+//! same equation as a standalone SVG document or a raster PNG, without
+//! enabling any extra features.
+//!
 //! Typst compiles in a detached world: there is no filesystem, network,
 //! package or system-font access. Equation source length, bracket nesting,
 //! tessellated vertex count and the compiled-scene cache are all bounded.
@@ -34,6 +38,7 @@ mod engine;
 mod error;
 #[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
 mod frame;
+mod png;
 mod renderer;
 mod svg;
 mod world;
@@ -43,4 +48,5 @@ mod world;
 pub use egui;
 
 pub use error::Error;
+pub use png::{PngImage, PngOptions};
 pub use renderer::{RenderOptions, RenderedMath, TypstRenderer};

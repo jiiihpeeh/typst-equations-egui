@@ -3737,12 +3737,14 @@ dependencies = [
 
 [[package]]
 name = "typst-equations-egui"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "comemo",
  "eframe",
  "egui",
+ "fdeflate",
  "lyon_tessellation",
+ "png",
  "thiserror 2.0.21",
  "tiny-skia-path",
  "ttf-parser",

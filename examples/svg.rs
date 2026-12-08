@@ -1,4 +1,4 @@
-//! Print the intermediate SVG for a Typst equation.
+//! Print the SVG export for a Typst equation.
 //!
 //! Run with `cargo run --example svg -- "a^2 + b^2 = c^2"`.
 

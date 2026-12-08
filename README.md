@@ -4,10 +4,11 @@ Experimental **Typst equations → vector egui meshes** renderer.
 
 Typst compiles and lays out one equation; this crate turns the compiled layout
 into vector egui triangle meshes. The minimal build walks Typst frames directly;
-the full build uses Typst's SVG output. There is no browser, web view, KaTeX or
-rasterized preview in the default path.
+the full build uses Typst's SVG output. The same vector paths can be exported as
+SVG or rasterized to PNG. There is no browser, web view, KaTeX or bitmap preview
+in the UI path.
 
-Status: **0.2, experimental**. The API is intentionally small and will change
+Status: **0.3, experimental**. The API is intentionally small and will change
 with Typst releases. Native is the supported target; a wasm build has been
 measured experimentally (see [`docs/wasm-experiment.md`](docs/wasm-experiment.md)).
 See [`docs/continuation-plan.md`](docs/continuation-plan.md) for the next
@@ -25,6 +26,7 @@ In scope:
 - Math matrices, `cases`, aligned and multi-line equations.
 - Caller-supplied math fonts plus the optional bundled STIX face.
 - Theme recoloring and fit-to-width geometry scaling.
+- SVG and PNG export of a single equation.
 
 Out of scope by design:
 
@@ -77,7 +79,8 @@ use typst_equations_egui::egui;
 cargo run --example basic    # live editor, display/inline toggle, size slider
 cargo run --example inline   # inline math with a visible baseline marker
 cargo run --example measure  # renderer-only size/metrics smoke test
-cargo run --features full --example svg -- "a^2 + b^2 = c^2"  # intermediate SVG
+cargo run --example svg -- "a^2 + b^2 = c^2"              # print SVG
+cargo run --example export -- "a^2 + b^2 = c^2" equation # write .svg and .png
 ```
 
 ## API
@@ -88,8 +91,11 @@ cargo run --features full --example svg -- "a^2 + b^2 = c^2"  # intermediate SVG
   Two Math face (feature `stix`, enabled by default).
 - `render(math, options)` — returns `RenderedMath { shapes, size, baseline }`.
 - `paint(ui, math, options)` — measures, allocates and paints into a `Ui`.
-- `render_svg(math, options)` — escape hatch for the intermediate SVG (requires
-  the `svg-backend` feature; returns an error otherwise).
+- `render_svg(math, options)` — returns a standalone SVG document. Available in
+  every build, including the default equation-only build.
+- `render_png(math, options, png_options)` — returns a `PngImage` with encoded
+  PNG bytes and pixel dimensions. `PngOptions` controls the pixel scale and the
+  background (transparent by default).
 - `clear_cache()`, `cache_len()` — cache control and diagnostics.
 - `font_family()`, `font_families()` — inspect the registered fonts.
 
@@ -106,6 +112,29 @@ Color and `max_width` are **not** part of the compile cache. Changing a theme
 recolors vertices, and changing the width scales existing geometry; neither
 recompiles Typst.
 
+SVG and PNG exports use `RenderOptions::color` as the text color. `max_width` is
+ignored by exports, which keep the equation's natural size.
+
+```rust
+use typst_equations_egui::{PngOptions, RenderOptions, TypstRenderer};
+
+let renderer = TypstRenderer::with_stix()?;
+let options = RenderOptions::default();
+
+let svg = renderer.render_svg("E = m c^2", &options)?;
+std::fs::write("equation.svg", svg)?;
+
+let png = renderer.render_png(
+    "E = m c^2",
+    &options,
+    &PngOptions {
+        scale: 2.0,        // 2 pixels per egui point
+        background: None,  // transparent
+    },
+)?;
+std::fs::write("equation.png", png.data)?;
+```
+
 ## Pipeline
 
 ```text
@@ -118,6 +147,10 @@ equation source
   → one egui::Mesh
   → crop, add padding, translate to (0, 0)
 ```
+
+The recorded vector paths are also written back out by `render_svg`; `render_png`
+rasterizes the triangle mesh with 4×4 supersampling and encodes it with
+`fdeflate`. Both exports work in the minimal build.
 
 The default `equations` build walks Typst's frames directly. The `full` feature
 restores the SVG backend and the upstream Typst feature set. Either way, glyphs
@@ -148,6 +181,7 @@ pixel-identical screenshot.
 - Fills, strokes, group opacity and transforms.
 - Recoloring without recompiling.
 - Fit-to-width scaling of the resulting vector geometry.
+- SVG and PNG export of one equation in every build.
 - Direct frame backend by default; optional SVG backend with the `full` feature.
 
 ## Known limitations
@@ -175,8 +209,8 @@ These are equation-rendering limitations, not a document-engine roadmap.
   `wasm32-unknown-unknown` through a `wasm-bindgen` wrapper (8.8 MiB optimized
   module, ~8 MiB linear memory in the experiment); no browser or worker
   integration ships yet. See [`docs/wasm-experiment.md`](docs/wasm-experiment.md).
-- `render_svg` requires the `svg-backend` feature; without it, the method returns
-  `Error::Unsupported`.
+- PNG export is CPU-rasterized, so very large outputs are rejected above
+  16,384 px per side or 16,777,216 pixels total.
 
 ## Safety and robustness
 
@@ -244,7 +278,7 @@ Git dependency uses the same equation-only fork:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.1" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.3.0" }
 ```
 
 The default features are equation-only. Add `features = ["full"]` for the

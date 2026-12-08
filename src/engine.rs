@@ -9,11 +9,10 @@ use crate::error::Error;
 use crate::world::MathWorld;
 
 /// The SVG for one formula plus the information the mesh converter needs.
-#[cfg(feature = "svg-backend")]
+#[cfg(all(feature = "svg-backend", any(not(feature = "frame-backend"), test)))]
 pub(crate) struct SvgOutput {
     pub(crate) svg: String,
     /// Distance from the top of the SVG to the math baseline, in Typst points.
-    #[allow(dead_code)]
     pub(crate) baseline: f32,
 }
 
@@ -106,7 +105,7 @@ impl Engine {
         Ok((document, baseline))
     }
 
-    #[cfg(feature = "svg-backend")]
+    #[cfg(all(feature = "svg-backend", any(not(feature = "frame-backend"), test)))]
     pub(crate) fn svg(&self, math: &str, size_pt: f32, display: bool) -> Result<SvgOutput, Error> {
         let (document, baseline) = self.compile(math, size_pt, display)?;
         let page = document

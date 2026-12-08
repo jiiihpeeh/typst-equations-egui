@@ -7,6 +7,7 @@ use crate::engine::Engine;
 use crate::error::Error;
 #[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
 use crate::frame::frame_to_scene;
+use crate::png::{PngImage, PngOptions};
 use crate::svg::Scene;
 #[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
 use crate::svg::svg_to_scene;
@@ -193,34 +194,41 @@ impl TypstRenderer {
             return Ok(rendered_from(scene, color, options.max_width));
         }
 
-        // Typst and the SVG converters are not designed to be panic-free for
-        // every possible input. Catch an unwind here so a malformed formula
-        // becomes an `Error` instead of taking down the caller's UI thread.
-        let scene = match catch_unwind(AssertUnwindSafe(|| {
-            #[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
-            {
-                let output = self.engine.svg(math, options.size_pt, options.display)?;
-                svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
-            }
-            #[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
-            {
-                let (document, baseline) =
-                    self.engine
-                        .compile(math, options.size_pt, options.display)?;
-                let page = document
-                    .pages()
-                    .first()
-                    .ok_or_else(|| Error::Compile("Typst produced no pages".to_string()))?;
-                frame_to_scene(&page.frame, baseline)
-            }
-        })) {
-            Ok(result) => result?,
-            Err(payload) => return Err(Error::Panic(panic_message(payload))),
-        };
-
+        let scene = self.scene(math, options)?;
         let rendered = rendered_from(&scene, color, options.max_width);
         self.cache.insert(key, scene);
         Ok(rendered)
+    }
+
+    /// Compile one equation into its internal vector scene.
+    ///
+    /// Typst and the SVG converters are not designed to be panic-free for every
+    /// possible input. Catch an unwind here so a malformed formula becomes an
+    /// `Error` instead of taking down the caller's UI thread.
+    fn scene(&self, math: &str, options: &RenderOptions) -> Result<Scene, Error> {
+        match catch_unwind(AssertUnwindSafe(|| self.scene_inner(math, options))) {
+            Ok(result) => result,
+            Err(payload) => Err(Error::Panic(panic_message(payload))),
+        }
+    }
+
+    fn scene_inner(&self, math: &str, options: &RenderOptions) -> Result<Scene, Error> {
+        #[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
+        {
+            let output = self.engine.svg(math, options.size_pt, options.display)?;
+            svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
+        }
+        #[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
+        {
+            let (document, baseline) =
+                self.engine
+                    .compile(math, options.size_pt, options.display)?;
+            let page = document
+                .pages()
+                .first()
+                .ok_or_else(|| Error::Compile("Typst produced no pages".to_string()))?;
+            frame_to_scene(&page.frame, baseline)
+        }
     }
 
     /// Render and paint into a `Ui`, centered horizontally.
@@ -249,25 +257,34 @@ impl TypstRenderer {
         Ok(response)
     }
 
-    /// Return the intermediate SVG instead of egui geometry.
+    /// Export the equation as a standalone SVG document.
     ///
-    /// `options.color` and `options.max_width` do not affect the SVG and are
-    /// ignored. Requires the `svg-backend` feature.
-    #[cfg(feature = "svg-backend")]
+    /// The SVG is generated from the same vector paths as the egui output in
+    /// every build, so it does not require the `svg-backend` feature.
+    /// `options.color` is used as the text color, and `options.max_width` is
+    /// ignored (the export keeps the natural equation size).
     pub fn render_svg(&self, math: &str, options: &RenderOptions) -> Result<String, Error> {
         validate_math(math)?;
         validate_options(options)?;
-        Ok(self.engine.svg(math, options.size_pt, options.display)?.svg)
+        let scene = self.scene(math, options)?;
+        Ok(scene.svg(options.color.unwrap_or(Color32::BLACK)))
     }
 
-    /// SVG output is unavailable in this build.
-    #[cfg(not(feature = "svg-backend"))]
-    pub fn render_svg(&self, math: &str, options: &RenderOptions) -> Result<String, Error> {
+    /// Export the equation as a PNG image.
+    ///
+    /// `options.color` is used as the text color and `options.max_width` is
+    /// ignored. `png.background` controls transparency and `png.scale` controls
+    /// the output resolution. Like the SVG export, this works in every build.
+    pub fn render_png(
+        &self,
+        math: &str,
+        options: &RenderOptions,
+        png: &PngOptions,
+    ) -> Result<PngImage, Error> {
         validate_math(math)?;
         validate_options(options)?;
-        Err(Error::Unsupported(
-            "SVG backend is disabled in this build".to_string(),
-        ))
+        let scene = self.scene(math, options)?;
+        scene.png(options.color.unwrap_or(Color32::BLACK), png)
     }
 
     /// Number of compiled scenes currently cached. Intended for diagnostics

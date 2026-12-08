@@ -1,6 +1,6 @@
 # Continuation plan
 
-Status after the `v0.2.1` release.
+Status after the `v0.3.0` release.
 
 ## Progress
 
@@ -18,12 +18,15 @@ Status after the `v0.2.1` release.
   across the representative corpus; all cases match exactly.
 - **Equation-first defaults done:** `default = ["equations"]`, `full` restores
   the upstream/SVG path, and the crate is version 0.2.0.
+- **Export done:** `render_svg` works in every build and `render_png` adds
+  dependency-light raster export with `PngOptions`.
 
 ## Current state
 
 - **Goal:** render one Typst equation as high-quality vector egui geometry.
-- **Public API:** `TypstRenderer::{new, with_stix, render, paint, render_svg}`,
-  `RenderOptions`, `RenderedMath { shapes, size, baseline }`.
+- **Public API:** `TypstRenderer::{new, with_stix, render, paint, render_svg,
+  render_png}`, `RenderOptions`, `RenderedMath { shapes, size, baseline }`,
+  `PngOptions`, `PngImage`.
 - **Backends:** direct Typst-frame walking in `equations` builds; SVG + usvg in
   the default/full build. Both were verified to produce identical geometry and
   a pixel-identical demo screenshot.
@@ -131,7 +134,7 @@ svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
 ```
 
 - `basic` and `inline` keep working under the default.
-- `svg` already requires `svg-backend`.
+- The `svg` example and SVG/PNG exports work under the default.
 - `cargo test` runs the equation path; `cargo test --all-features` checks the
   full path.
 - Bump to `0.2.0` and update README/size table/changelog.
@@ -155,7 +158,7 @@ A downstream dependency looks like:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.1" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.3.0" }
 ```
 
 Use `features = ["full"]` for the upstream + SVG path, or
@@ -228,6 +231,7 @@ Done after the release:
 9. Measured the wasm32 build; see `docs/wasm-experiment.md`.
 10. Gated raw highlighting and ICC color management; reached **9.8 MiB**.
 11. Released `v0.2.1` with the sub-10 MiB build and the wasm experiment notes.
+12. Released `v0.3.0` with SVG/PNG export in every build.
 
 Remaining:
 

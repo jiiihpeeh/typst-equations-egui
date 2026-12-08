@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-08
+
+- Added `TypstRenderer::render_png` with `PngOptions` (pixel scale and optional
+  background) and `PngImage`. PNG is rasterized from the existing vector scene
+  with 4×4 supersampling and encoded with `fdeflate`, so it works in the minimal
+  build and does not require the `svg-backend` feature.
+- `TypstRenderer::render_svg` now works in every build. It serializes the same
+  vector paths as the egui renderer instead of requiring Typst's SVG backend, and
+  it honors `RenderOptions::color`.
+- Added the `export` example, which writes an equation to `.svg` and `.png`.
+
 ## 0.2.1 — 2026-12-08
 
 - Minimal default build is now **9.8 MiB** (10,253,368 bytes): raw syntax

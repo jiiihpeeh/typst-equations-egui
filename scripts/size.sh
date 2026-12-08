@@ -6,7 +6,8 @@
 #   FEATURES=equations scripts/size.sh               # minimal equation build
 #   PROFILE=release FEATURES=equations scripts/size.sh
 #   MAX_BYTES=10485760 FEATURES=equations scripts/size.sh  # fail above 10 MiB
-#   EXAMPLE=svg FEATURES=full scripts/size.sh        # needs svg-backend
+#   EXAMPLE=svg scripts/size.sh                       # default build
+#   EXAMPLE=svg FEATURES=full scripts/size.sh         # full/SVG-backend build
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)

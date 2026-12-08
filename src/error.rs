@@ -54,6 +54,10 @@ pub enum Error {
     #[error("invalid render options: {0}")]
     Options(String),
 
+    /// Raster image export failed.
+    #[error("image export failed: {0}")]
+    Image(String),
+
     /// Typst panicked internally while rendering. This is caught at the API
     /// boundary and reported instead of unwinding into the caller.
     #[error("the renderer panicked: {0}")]

@@ -1,6 +1,6 @@
 [package]
 name = "typst-equations-egui"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Experimental Typst equation renderer for egui: compile Typst math to vector egui meshes"
@@ -35,6 +35,7 @@ frame-backend = []
 
 [dependencies]
 egui = { version = "=0.36.2", default-features = false }
+fdeflate = "=0.3.7"
 lyon_tessellation = "=1.0.23"
 thiserror = "2"
 tiny-skia-path = { version = "=0.12.0", optional = true }
@@ -46,8 +47,7 @@ typst-svg = { path = "vendor/typst-svg", optional = true }
 usvg = { version = "=0.47.0", default-features = false, optional = true }
 
 [[example]]
-name = "svg"
-required-features = ["svg-backend"]
+name = "export"
 
 [dev-dependencies]
 comemo = "=0.5.1"
@@ -58,6 +58,7 @@ eframe = { version = "=0.36.2", default-features = false, features = [
     "wayland",
     "x11",
 ] }
+png = "=0.18.1"
 
 [profile.release]
 strip = "symbols"
