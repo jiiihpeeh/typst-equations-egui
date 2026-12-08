@@ -256,3 +256,9 @@ default `stix` feature.
 
 MIT OR Apache-2.0. STIX Two Math is distributed under the SIL Open Font
 License, included alongside the font.
+
+## Third-party code
+
+The minimal build vendors modified Typst 0.15.1 crates under Apache-2.0. See
+[`vendor/NOTICE.md`](vendor/NOTICE.md) and [`vendor/README.md`](vendor/README.md)
+for attribution and a description of the changes.

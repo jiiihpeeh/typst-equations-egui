@@ -32,11 +32,37 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
 
-      - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Clippy (full)
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
-      - name: Check without default features
-        run: cargo check --no-default-features --lib
+      - name: Clippy (equations)
+        run: cargo clippy --locked --no-default-features --features equations --all-targets -- -D warnings
 
-      - name: Test
-        run: cargo test --all-features
+      - name: Test (full)
+        run: cargo test --locked --all-features
+
+      - name: Test (equations)
+        run: cargo test --locked --no-default-features --features equations
+
+      - name: Docs
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --locked --no-deps --all-features
+
+  size:
+    name: size budget
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux GUI dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev libgl1-mesa-dev
+
+      - name: Minimal renderer size
+        run: MAX_BYTES=12582912 FEATURES=equations scripts/size.sh

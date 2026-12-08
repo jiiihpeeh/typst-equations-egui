@@ -3,9 +3,10 @@
 #
 # Usage:
 #   scripts/size.sh                                  # default features
-#   FEATURES=stix scripts/size.sh                    # minimal fork
-#   PROFILE=release FEATURES=stix scripts/size.sh    # quality profile
-#   EXAMPLE=svg FEATURES=stix scripts/size.sh        # needs svg-backend
+#   FEATURES=equations scripts/size.sh               # minimal equation build
+#   PROFILE=release FEATURES=equations scripts/size.sh
+#   MAX_BYTES=12582912 FEATURES=equations scripts/size.sh  # fail above 12 MiB
+#   EXAMPLE=svg FEATURES=equations scripts/size.sh   # needs svg-backend
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -14,7 +15,7 @@ cd "$root"
 profile=${PROFILE:-release-size}
 example=${EXAMPLE:-measure}
 
-args=(--profile "$profile" --example "$example")
+args=(--locked --profile "$profile" --example "$example")
 if [ -n "${FEATURES:-}" ]; then
   args+=(--no-default-features --features "$FEATURES")
 fi
@@ -25,3 +26,9 @@ bin="target/$profile/examples/$example"
 bytes=$(wc -c < "$bin")
 human=$(awk -v bytes="$bytes" 'BEGIN { printf "%.1f MiB", bytes / 1048576 }')
 printf '\n%-28s %10s (%s bytes)\n' "$example ($profile)" "$human" "$bytes"
+
+if [ -n "${MAX_BYTES:-}" ] && [ "$bytes" -gt "$MAX_BYTES" ]; then
+  max_human=$(awk -v bytes="$MAX_BYTES" 'BEGIN { printf "%.1f MiB", bytes / 1048576 }')
+  printf 'error: %s exceeds the %s size budget\n' "$human" "$max_human" >&2
+  exit 1
+fi

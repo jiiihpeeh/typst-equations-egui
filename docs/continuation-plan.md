@@ -2,6 +2,15 @@
 
 Status after the size-reduction merge (`main` at `443006f`).
 
+## Progress
+
+- **Release hygiene done:** Typst/egui dependencies exact-pinned, `Cargo.lock`
+  committed, `vendor/NOTICE.md` added, `publish = false` set, and the merged
+  `size-reduction` branch deleted.
+- **CI hardening done:** CI now runs full + `equations` clippy/tests, docs with
+  warnings denied, and a Linux release-size **12 MiB size budget** using
+  `scripts/size.sh`.
+
 ## Current state
 
 - **Goal:** render one Typst equation as high-quality vector egui geometry.
@@ -226,9 +235,15 @@ Gate each change with corpus/parity/screenshot checks and a size measurement.
 
 ## Immediate next actions
 
-1. Commit `Cargo.lock`, exact-pin Typst 0.15.1, add `vendor/NOTICE.md`.
+Done:
+
+1. Commit `Cargo.lock`, exact-pin dependencies, add `vendor/NOTICE.md`.
 2. Add the `equations` test/clippy/docs/size CI steps with `--locked`.
-3. Add the `frame-backend` parity test.
-4. Switch defaults to `equations` and bump to `0.2.0`.
-5. Delete the merged branch.
-6. Revisit distribution and the optional sub-10 MiB stretch.
+3. Delete the merged branch.
+
+Remaining:
+
+1. Add the `frame-backend` parity test.
+2. Switch defaults to `equations` and bump to `0.2.0`.
+3. Decide distribution.
+4. Revisit the optional sub-10 MiB stretch and wasm.
