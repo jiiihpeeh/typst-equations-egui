@@ -92,7 +92,7 @@ Takeaways:
   11.5 MiB → **10.0 MiB** (12.07 MB → 10.52 MB).
 - **2026-12-08 — Phase 5b (post-0.2.0):** gated ICC color management behind
   `color-management` with a naive CMYK→sRGB fallback. Minimal `measure`:
-  10.0 MiB → **9.8 MiB** (10,253,352 bytes).
+  10.0 MiB → **9.8 MiB** (10,253,368 bytes).
 - **Target C (< 10 MiB) reached.** Default and `full` tests/clippy pass, and
   equation geometry is unchanged. Remaining stretch options are the regex/text
   stack (~0.7 MiB) and ICU/hyphenation data (higher risk).

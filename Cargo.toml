@@ -1,6 +1,6 @@
 [package]
 name = "typst-equations-egui"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.92"
 description = "Experimental Typst equation renderer for egui: compile Typst math to vector egui meshes"

@@ -1,6 +1,6 @@
 # Continuation plan
 
-Status after the `v0.2.0` release (`main` at `f15d3f1`).
+Status after the `v0.2.1` release.
 
 ## Progress
 
@@ -101,7 +101,7 @@ Add these steps:
 - A Linux-only size job:
   - build `--profile release-size --no-default-features --features equations
     --example measure`
-  - fail above a small budget, e.g. **12 MiB**
+  - fail above a small budget, e.g. **10 MiB**
   - print exact bytes/MiB
 - Use `--locked` for cargo commands.
 
@@ -155,7 +155,7 @@ A downstream dependency looks like:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.0" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.1" }
 ```
 
 Use `features = ["full"]` for the upstream + SVG path, or
@@ -169,7 +169,7 @@ fontless minimal build.
   (12.07 MB → 10.52 MB).
 - [x] Gate ICC color management (`moxcms`) behind `color-management`, with a
   naive CMYK→sRGB fallback. **−0.26 MiB** (10.52 MB → 10.25 MB).
-- [x] Result: `measure` is **9.8 MiB (10,253,352 bytes)**, under the 10 MiB
+- [x] Result: `measure` is **9.8 MiB (10,253,368 bytes)**, under the 10 MiB
   target, with default tests/clippy and full-build parity intact.
 - Deferred: regex/string extras (~0.7 MiB) and ICU line-breaking/hyphenation.
   The regex stack touches the public `str`/selector/show-rule API and is higher
@@ -227,6 +227,7 @@ Done after the release:
    vertices).
 9. Measured the wasm32 build; see `docs/wasm-experiment.md`.
 10. Gated raw highlighting and ICC color management; reached **9.8 MiB**.
+11. Released `v0.2.1` with the sub-10 MiB build and the wasm experiment notes.
 
 Remaining:
 

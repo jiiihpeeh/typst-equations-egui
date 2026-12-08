@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — 2026-12-08
 
-- Minimal default build is now **9.8 MiB** (10,253,352 bytes): raw syntax
+- Minimal default build is now **9.8 MiB** (10,253,368 bytes): raw syntax
   highlighting (`raw-highlighting`) and ICC color management
   (`color-management`) are opt-in via `full`, with unhighlighted raw text and a
   naive CMYK→sRGB fallback in the minimal build. The CI size budget is 10 MiB.

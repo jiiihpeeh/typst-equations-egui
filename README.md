@@ -244,7 +244,7 @@ Git dependency uses the same equation-only fork:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.0" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.2.1" }
 ```
 
 The default features are equation-only. Add `features = ["full"]` for the
