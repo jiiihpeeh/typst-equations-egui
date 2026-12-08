@@ -32,17 +32,23 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
 
-      - name: Clippy (full)
+      - name: Check fontless minimal
+        run: cargo check --locked --no-default-features --lib
+
+      - name: Clippy (all features)
         run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
-      - name: Clippy (equations)
-        run: cargo clippy --locked --no-default-features --features equations --all-targets -- -D warnings
+      - name: Clippy (default)
+        run: cargo clippy --locked --all-targets -- -D warnings
 
-      - name: Test (full)
+      - name: Test (default / equations)
+        run: cargo test --locked
+
+      - name: Test (full / SVG)
+        run: cargo test --locked --no-default-features --features full
+
+      - name: Test (all features / parity)
         run: cargo test --locked --all-features
-
-      - name: Test (equations)
-        run: cargo test --locked --no-default-features --features equations
 
       - name: Docs
         env:
@@ -65,4 +71,4 @@ jobs:
           sudo apt-get install -y libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev libgl1-mesa-dev
 
       - name: Minimal renderer size
-        run: MAX_BYTES=12582912 FEATURES=equations scripts/size.sh
+        run: MAX_BYTES=12582912 scripts/size.sh
