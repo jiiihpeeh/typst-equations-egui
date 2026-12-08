@@ -23,6 +23,20 @@ Changes:
 The `full` feature restores upstream behavior and is enabled by
 `typst-equations-egui`'s default `full-typst` feature.
 
+## typst-realize
+
+- Upstream: `typst-realize` 0.15.1.
+- Added features: `html` (default off).
+- Gated the three HTML-specific checks and made `typst-html` optional.
+
+## typst
+
+- Upstream: `typst` 0.15.1.
+- Added feature: `html` (default off), which enables `typst-html` and
+  `typst-realize/html`.
+- When HTML is off, the routine table uses an empty `html` module, no MathML
+  body and an identity span-fill function.
+
 ## Maintenance
 
 Keep the patches small and feature-gated. When updating Typst, reapply the same

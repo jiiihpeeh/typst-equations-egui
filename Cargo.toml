@@ -20,7 +20,7 @@ unsafe_code = "forbid"
 [features]
 default = ["stix", "full-typst"]
 stix = []
-full-typst = ["typst-library/full"]
+full-typst = ["typst-library/full", "typst/html"]
 
 [dependencies]
 egui = { version = "0.36.2", default-features = false }
@@ -34,7 +34,9 @@ typst-svg = "0.15.1"
 usvg = { version = "0.47.0", default-features = false }
 
 [patch.crates-io]
+typst = { path = "vendor/typst" }
 typst-library = { path = "vendor/typst-library" }
+typst-realize = { path = "vendor/typst-realize" }
 
 [dev-dependencies]
 comemo = "0.5"
