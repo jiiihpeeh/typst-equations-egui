@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 — 2026-12-09
+
+- Fixed the embedded chemformula prelude on Windows and other checkouts that
+  use CRLF line endings. The internal parser import is now stripped with both
+  LF and CRLF. This does not change geometry or default behavior.
+
 ## 0.4.1 — 2026-12-09
 
 - Fixed the fontless `--no-default-features` library build. The lean backend and

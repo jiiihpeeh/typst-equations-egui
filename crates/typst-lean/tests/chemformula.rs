@@ -17,7 +17,8 @@ fn prelude() -> String {
     let parser = include_str!("../../../assets/packages/chemformula/src/parser.typ");
     let formula = include_str!("../../../assets/packages/chemformula/src/chemformula.typ");
     let formula = formula
-        .strip_prefix("#import \"parser.typ\": *\n")
+        .strip_prefix("#import \"parser.typ\": *\r\n")
+        .or_else(|| formula.strip_prefix("#import \"parser.typ\": *\n"))
         .unwrap_or(formula);
     format!("{parser}\n{formula}\n")
 }

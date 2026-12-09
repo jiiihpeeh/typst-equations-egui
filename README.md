@@ -98,7 +98,7 @@ No `#import "@preview/chemformula..."` is needed, and the embedded package does
 not use the network or filesystem. Chemformula is enabled by default:
 
 ```toml
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.1" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.2" }
 ```
 
 The `chemformula` feature can be disabled by selecting the lean equation feature
@@ -350,7 +350,7 @@ Git dependency uses the same equation-only fork:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.1" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.2" }
 ```
 
 The default features are equation-only. Add `features = ["full"]` for the

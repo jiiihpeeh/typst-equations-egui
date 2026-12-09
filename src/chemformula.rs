@@ -13,6 +13,14 @@
 
 use std::sync::OnceLock;
 
+/// Remove the internal package import, accepting both LF and CRLF checkouts.
+fn strip_parser_import(source: &str) -> &str {
+    source
+        .strip_prefix("#import \"parser.typ\": *\r\n")
+        .or_else(|| source.strip_prefix("#import \"parser.typ\": *\n"))
+        .unwrap_or(source)
+}
+
 /// Concatenated `parser.typ` + `chemformula.typ` source.
 ///
 /// The package's internal `#import "parser.typ": *` is removed because both
@@ -23,9 +31,7 @@ pub(crate) fn prelude() -> &'static str {
         .get_or_init(|| {
             let parser = include_str!("../assets/packages/chemformula/src/parser.typ");
             let formula = include_str!("../assets/packages/chemformula/src/chemformula.typ");
-            let formula = formula
-                .strip_prefix("#import \"parser.typ\": *\n")
-                .unwrap_or(formula);
+            let formula = strip_parser_import(formula);
 
             let mut out = String::with_capacity(parser.len() + formula.len() + 2);
             out.push_str(parser);
@@ -35,4 +41,22 @@ pub(crate) fn prelude() -> &'static str {
             out
         })
         .as_str()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_parser_import;
+
+    #[test]
+    fn strips_parser_import_with_lf_and_crlf() {
+        let body = "#let ch = 1\n";
+        assert_eq!(
+            strip_parser_import(&format!("#import \"parser.typ\": *\n{body}")),
+            body
+        );
+        assert_eq!(
+            strip_parser_import(&format!("#import \"parser.typ\": *\r\n{body}")),
+            body
+        );
+    }
 }
