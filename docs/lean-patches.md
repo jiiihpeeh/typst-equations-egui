@@ -32,6 +32,7 @@ Intentional lean-only differences are recorded here.
 - Added and use `typst_lean::compile_frame` for direct frame layout. The page
   baseline is preserved as `frame.height()`, matching the previous auto-page
   baseline. Vendor/lean frame parity passes across the corpus.
+- The lean rule map registers only equation and raw-text rules.
 - The lean layout uses a simple space/newline/hyphen line breaker by default.
   ICU segmentation, Unicode line-break properties, CJK data and hyphenation are
   behind the `complex-linebreak` feature (enabled by `full`).

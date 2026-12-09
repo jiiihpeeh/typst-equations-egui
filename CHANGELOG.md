@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Reduced the minimal `release-size` renderer from **9.8 MiB** to **5.6 MiB**
-  (5,904,008 bytes) by feature-gating more of the vendored Typst stack:
+  (5,812,944 bytes) by feature-gating more of the vendored Typst stack:
   - Regex selectors and string regex helpers are omitted from the default
     build. `regex()` returns an error, and regex/text show rules are inert
     there. Font coverage regexes are ignored.
@@ -27,6 +27,8 @@
   renderer creation.
 - The lean line breaker uses a simple space/newline/hyphen implementation,
   removing ICU segmentation and Unicode property data from the minimal build.
+- The lean rule map now registers only equation and raw-text rules; text
+  decoration show rules are full-build-only.
 - `glidesort` and ICC color assets are full-build-only; the lean build uses the
   standard library sort and a naive CMYK fallback.
 - The CI size budget is now **6 MiB**. Equation geometry and the `full` build

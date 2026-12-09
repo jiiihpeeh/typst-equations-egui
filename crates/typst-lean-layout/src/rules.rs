@@ -46,13 +46,6 @@ use typst_utils::{Get, Numeric};
 #[cfg(all(feature = "minimal-rules", not(feature = "full")))]
 pub fn register_minimal(rules: &mut NativeRuleMap) {
     use Target::Paged;
-    rules.register(Paged, SUB_RULE);
-    rules.register(Paged, SUPER_RULE);
-    rules.register(Paged, UNDERLINE_RULE);
-    rules.register(Paged, OVERLINE_RULE);
-    rules.register(Paged, STRIKE_RULE);
-    rules.register(Paged, HIGHLIGHT_RULE);
-    rules.register(Paged, SMALLCAPS_RULE);
     rules.register(Paged, RAW_RULE);
     rules.register(Paged, RAW_LINE_RULE);
     #[cfg(feature = "chemformula")]

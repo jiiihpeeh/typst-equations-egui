@@ -259,7 +259,7 @@ Acceptance:
 
 - [x] Parity harness passes for the current frame path.
 - [x] No dependence on `PagedDocument` in the lean path.
-- [x] Size gate: **≤ 7.1 MiB** (currently 5,904,008 B / 5.63 MiB).
+- [x] Size gate: **≤ 7.1 MiB** (currently 5,812,944 B / 5.54 MiB).
 
 Current Phase 1 result: the lean path evaluates the source, realizes it, and
 lays out a single frame through `typst_lean::compile_frame`. The page baseline
@@ -288,15 +288,15 @@ Estimated saving: **0.2–0.4 MiB**.
   - [ ] inline shaping
   - [ ] math layout
   - [ ] minimal page/region handling if still required
-- [ ] Compile out full built-in rule registration rather than relying on linker
-      garbage collection.
+- [x] Compile out full built-in rule registration rather than relying on linker
+      garbage collection. The lean map keeps equation and raw-text rules only.
 - [ ] Remove unused global definitions from lean library.
 - [ ] Let compiler errors identify dead modules and dependencies.
 
 Acceptance:
 
 - [ ] Corpus and `full` tests pass.
-- [x] Size gate: **≤ 6.8 MiB** (met at 5.63 MiB).
+- [x] Size gate: **≤ 6.8 MiB** (met at 5.54 MiB).
 
 ## Phase 3 — Specialized shaping and line breaking
 
@@ -326,7 +326,7 @@ Estimated saving: **0.2–0.4 MiB** text plus data.
 Acceptance:
 
 - [ ] Corpus and text cases pass.
-- [x] Size gate: **≤ 6.4 MiB** (met at 5.63 MiB; shaping still uses rustybuzz).
+- [x] Size gate: **≤ 6.4 MiB** (met at 5.54 MiB; shaping still uses rustybuzz).
 
 ## Phase 4 — Font and static data slimming
 
@@ -345,7 +345,7 @@ Acceptance:
 
 - [ ] No missing glyphs in corpus.
 - [ ] Missing-glyph behavior documented and tested.
-- [x] Size gate: **≤ 6.0 MiB** (met at 5.63 MiB).
+- [x] Size gate: **≤ 6.0 MiB** (met at 5.54 MiB).
 
 ## Phase 5 — Optional extreme link mode
 
@@ -392,10 +392,10 @@ Acceptance:
 
 | milestone | estimated size |
 | --- | ---: |
-| current | 5.63 MiB |
+| current | 5.54 MiB |
 | Phase 0: workspace + lean copies | ~7.50 MiB |
 | Phase 1: direct frame layout | ~5.6 MiB (reached) |
-| Phase 2/3/4: lean trims, simple linebreak, compressed font | **5.63 MiB (reached)** |
+| Phase 2/3/4: lean trims, simple linebreak, compressed font | **5.54 MiB (reached)** |
 | Phase 3: simple shaping/linebreak | ~6.0–6.4 MiB |
 | Phase 4: font/data slimming | ~5.3–6.0 MiB |
 | Phase 5: extreme link mode | ~4.0–5.0 MiB |
@@ -465,8 +465,8 @@ Measured size:
 
 | build | size |
 | --- | ---: |
-| default lean | 5,904,008 B (5.63 MiB) |
-| `chemformula` | 5,963,056 B (5.69 MiB) |
+| default lean | 5,812,944 B (5.54 MiB) |
+| `chemformula` | 5,872,056 B (5.60 MiB) |
 
 The feature costs about **+59 KiB**, mostly the restored layout machinery and
 the small native parser. No regex engine is pulled in.

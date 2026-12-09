@@ -239,6 +239,9 @@ These are equation-rendering limitations, not a document-engine roadmap.
 - The default lean build uses a simple line breaker (spaces, newlines and
   hyphens) instead of ICU/UAX #14. Long text, automatic hyphenation and CJK
   line-breaking should use `features = ["full"]`.
+- The lean built-in rule map registers only equation and raw-text rules.
+  Text-decoration show rules (underline, overline, strike, highlight, smallcaps,
+  sub/sup) are available through `features = ["full"]`.
 - `max_width` scales the final vector geometry; it does not re-wrap or
   line-break a formula.
 - Compilation is synchronous and cached. There is no async/worker API yet.
@@ -278,7 +281,7 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 | `basic` / `inline` | default (`equations`, frame) | — | ~14.5 MiB |
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
-| `measure` | default | — | **~5.6 MiB** |
+| `measure` | default | — | **~5.5 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,
