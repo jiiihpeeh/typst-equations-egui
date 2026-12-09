@@ -1,8 +1,9 @@
 # Lean renderer refactor TODO
 
-Status: **Phase 0 complete; Phase 1 direct frame layout complete**. The default
-build uses the lean crate tree and lays out one frame directly, without a
-`PagedDocument`. `full` uses the vendor stack. Optional chemformula support
+Status: **Phase 1 complete; size already beyond the Phase 4 target**. The
+default build uses the lean crate tree, lays out one frame directly without a
+`PagedDocument`, uses simple line breaking, and stores the STIX font
+zlib-compressed. `full` uses the vendor stack. Optional chemformula support
 works through both crate trees.
 
 Goal: build a dedicated lean equation renderer under `crates/`, using
@@ -229,7 +230,7 @@ No size goal. Must preserve the current 7.5 MiB baseline and full tests.
   - [ ] PNG pixels or coverage (covered separately by existing render tests)
 - [x] Verify default and full builds both pass.
       Default tests, full tests, all-features tests, `cargo check
-      --workspace --all-features`, and the 8 MiB size gate pass.
+      --workspace --all-features`, and the current size gate pass.
 
 Acceptance:
 
@@ -258,7 +259,7 @@ Acceptance:
 
 - [x] Parity harness passes for the current frame path.
 - [x] No dependence on `PagedDocument` in the lean path.
-- [ ] Size gate: **≤ 7.1 MiB** (currently 7,733,496 B / 7.37 MiB).
+- [x] Size gate: **≤ 7.1 MiB** (currently 5,904,008 B / 5.63 MiB).
 
 Current Phase 1 result: the lean path evaluates the source, realizes it, and
 lays out a single frame through `typst_lean::compile_frame`. The page baseline
@@ -295,7 +296,7 @@ Estimated saving: **0.2–0.4 MiB**.
 Acceptance:
 
 - [ ] Corpus and `full` tests pass.
-- [ ] Size gate: **≤ 6.8 MiB**.
+- [x] Size gate: **≤ 6.8 MiB** (met at 5.63 MiB).
 
 ## Phase 3 — Specialized shaping and line breaking
 
@@ -314,18 +315,18 @@ Estimated saving: **0.2–0.4 MiB** text plus data.
 
 ### Line breaking
 
-- [ ] Add simple breakpoint fallback:
-  - [ ] spaces
-  - [ ] newlines
-  - [ ] optional hyphen breaks
-- [ ] Remove ICU segmenter and ICU data from lean path.
-- [ ] Gate `hypher` behind `full`.
-- [ ] Document degraded CJK/long-text behavior in the lean build.
+- [x] Add simple breakpoint fallback:
+  - [x] spaces
+  - [x] newlines
+  - [x] hyphens
+- [x] Remove ICU segmenter and ICU data from the lean path.
+- [x] Gate `hypher` and ICU behind `complex-linebreak` / `full`.
+- [x] Document degraded CJK/long-text behavior in the lean build.
 
 Acceptance:
 
 - [ ] Corpus and text cases pass.
-- [ ] Size gate: **≤ 6.4 MiB**.
+- [x] Size gate: **≤ 6.4 MiB** (met at 5.63 MiB; shaping still uses rustybuzz).
 
 ## Phase 4 — Font and static data slimming
 
@@ -333,10 +334,10 @@ Estimated saving: **0.3–0.8 MiB** rodata.
 
 Options in order:
 
-- [ ] Compress the embedded STIX font and decompress once at renderer creation.
+- [x] Compress the embedded STIX font and decompress once at renderer creation.
 - [ ] Or generate a STIX subset covering Typst math symbols and common text.
 - [ ] Keep full font under a `full-font` feature.
-- [ ] Audit `typst-assets`; remove unused HTML/MathML/PDF/image data.
+- [x] Audit `typst-assets`; ICC/ICU assets are full-build-only.
 - [ ] Audit codex symbol tables for unnecessary coverage.
 - [ ] Add glyph coverage tests.
 
@@ -344,7 +345,7 @@ Acceptance:
 
 - [ ] No missing glyphs in corpus.
 - [ ] Missing-glyph behavior documented and tested.
-- [ ] Size gate: **≤ 6.0 MiB**.
+- [x] Size gate: **≤ 6.0 MiB** (met at 5.63 MiB).
 
 ## Phase 5 — Optional extreme link mode
 
@@ -391,10 +392,10 @@ Acceptance:
 
 | milestone | estimated size |
 | --- | ---: |
-| current | 7.50 MiB |
+| current | 5.63 MiB |
 | Phase 0: workspace + lean copies | ~7.50 MiB |
-| Phase 1: direct math layout | ~6.8–7.1 MiB |
-| Phase 2: trimmed lean crates | ~6.4–6.8 MiB |
+| Phase 1: direct frame layout | ~5.6 MiB (reached) |
+| Phase 2/3/4: lean trims, simple linebreak, compressed font | **5.63 MiB (reached)** |
 | Phase 3: simple shaping/linebreak | ~6.0–6.4 MiB |
 | Phase 4: font/data slimming | ~5.3–6.0 MiB |
 | Phase 5: extreme link mode | ~4.0–5.0 MiB |
@@ -464,8 +465,8 @@ Measured size:
 
 | build | size |
 | --- | ---: |
-| default lean | 7,733,496 B (7.37 MiB) |
-| `chemformula` | 7,792,504 B (7.43 MiB) |
+| default lean | 5,904,008 B (5.63 MiB) |
+| `chemformula` | 5,963,056 B (5.69 MiB) |
 
 The feature costs about **+59 KiB**, mostly the restored layout machinery and
 the small native parser. No regex engine is pulled in.

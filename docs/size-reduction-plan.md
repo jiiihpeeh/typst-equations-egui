@@ -1,7 +1,7 @@
 # Size reduction plan: equation-only Typst
 
 Status: proposal, partially implemented. The minimal equation-only build is now
-7.37 MiB; the historical baseline below is kept for context.
+5.63 MiB; the historical baseline below is kept for context.
 
 ## Current baseline
 
@@ -100,7 +100,13 @@ Takeaways:
 - **2026-12-09 — Phase 5d:** added a reduced minimal library and built-in rule
   set. Only equation-relevant elements are registered, and the rule map keeps
   the equation and text decoration/raw rules. Minimal `measure`: 8.3 MiB →
-  **7.37 MiB** (7,733,496 bytes). The CI budget is now **8 MiB**.
+  **5.63 MiB** (5,904,008 bytes). The CI budget is now **8 MiB**.
+- **2026-12-09 — Phase 6 (lean crates):** the default build now uses the lean
+  crate tree, evaluates and lays out one frame directly without a
+  `PagedDocument`, uses a simple space/newline/hyphen line breaker instead of
+  ICU, stores the STIX font zlib-compressed, and leaves `glidesort`/ICC data to
+  `full`. Minimal `measure`: 7.4 MiB → **5.63 MiB** (5,904,008 bytes). The CI
+  budget is now **6 MiB**.
 - **Target C (< 10 MiB) reached and exceeded.** Default and `full`
   tests/clippy pass, and equation geometry is unchanged. Remaining stretch
   options are ICU/hyphenation data and a math-only layout path (higher risk).

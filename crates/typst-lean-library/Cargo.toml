@@ -53,6 +53,7 @@ full = [
 bibliography = []
 minimal = []
 chemformula = []
+glidesort = ["dep:glidesort"]
 images = []
 plugin = ["dep:wasmi"]
 loading = [
@@ -63,7 +64,7 @@ loading = [
 ]
 lorem = ["dep:lipsum"]
 raw-highlighting = ["dep:syntect", "dep:two-face"]
-color-management = ["dep:moxcms"]
+color-management = ["dep:moxcms", "dep:typst-assets"]
 color-maps = []
 regex = ["dep:regex", "dep:regex-syntax"]
 parallel = ["dep:rayon"]
@@ -117,6 +118,7 @@ default-features = false
 
 [dependencies.glidesort]
 version = "0.1.2"
+optional = true
 
 [dependencies.hayagriva]
 version = "0.10.1"
@@ -272,6 +274,7 @@ version = "2"
 
 [dependencies.typst-assets]
 version = "=0.15.1"
+optional = true
 
 [dependencies.typst-macros]
 version = "=0.15.1"

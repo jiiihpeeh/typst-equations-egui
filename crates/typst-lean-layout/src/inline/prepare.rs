@@ -31,6 +31,7 @@ pub struct Preparation<'a> {
 
 impl<'a> Preparation<'a> {
     /// Get the item that contains the given `text_offset`.
+    #[cfg_attr(not(feature = "complex-linebreak"), allow(dead_code))]
     pub fn get(&self, offset: usize) -> &(Range, Item<'a>) {
         let idx = self.indices.get(offset).copied().unwrap_or(0);
         &self.items[idx]
@@ -38,10 +39,7 @@ impl<'a> Preparation<'a> {
 
     /// Iterate over the items that intersect the given `sliced` range alongside
     /// their indices in `self.items` and their ranges in the paragraph's text.
-    pub fn slice(
-        &self,
-        sliced: Range,
-    ) -> impl Iterator<Item = (usize, &(Range, Item<'a>))> {
+    pub fn slice(&self, sliced: Range) -> impl Iterator<Item = (usize, &(Range, Item<'a>))> {
         // Usually, we don't want empty-range items at the start of the line
         // (because they will be part of the previous line), but for the first
         // line, we need to keep them.
@@ -53,9 +51,7 @@ impl<'a> Preparation<'a> {
             .iter()
             .enumerate()
             .skip(start)
-            .take_while(move |(_, (range, _))| {
-                range.start < sliced.end || range.end <= sliced.end
-            })
+            .take_while(move |(_, (range, _))| range.start < sliced.end || range.end <= sliced.end)
     }
 }
 
@@ -132,13 +128,18 @@ fn add_cjk_latin_spacing(items: &mut [(Range, Item)]) {
                 // Check whether the text is normal, sub- or superscript. At
                 // boundaries between these three, we do not want to insert
                 // CJK-Latin-Spacing.
-                let shift =
-                    text.styles.get_ref(TextElem::shift_settings).map(|shift| shift.kind);
+                let shift = text
+                    .styles
+                    .get_ref(TextElem::shift_settings)
+                    .map(|shift| shift.kind);
 
                 // Since we only call this function in [`prepare`], we can
                 // assume that the Cow is owned, and `to_mut` can be called
                 // without overhead.
-                text.glyphs.to_mut().iter_mut().map(move |g| Some((g, shift)))
+                text.glyphs
+                    .to_mut()
+                    .iter_mut()
+                    .map(move |g| Some((g, shift)))
             }),
             _ => Either::Right(std::iter::once(None)),
         })

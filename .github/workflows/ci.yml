@@ -71,4 +71,4 @@ jobs:
           sudo apt-get install -y libxkbcommon-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev libgl1-mesa-dev
 
       - name: Minimal renderer size
-        run: MAX_BYTES=8388608 scripts/size.sh
+        run: MAX_BYTES=6291456 scripts/size.sh

@@ -1,18 +1,31 @@
 use std::ops::{Add, Sub};
+#[cfg(feature = "complex-linebreak")]
 use std::sync::LazyLock;
 
+#[cfg(feature = "complex-linebreak")]
 use az::SaturatingAs;
+#[cfg(feature = "complex-linebreak")]
 use icu_properties::CodePointMapDataBorrowed;
+#[cfg(feature = "complex-linebreak")]
 use icu_properties::props::LineBreak;
+#[cfg(feature = "complex-linebreak")]
 use icu_provider_blob::BlobDataProvider;
+#[cfg(feature = "complex-linebreak")]
 use icu_segmenter::options::LineBreakOptions;
+#[cfg(feature = "complex-linebreak")]
 use icu_segmenter::{LineSegmenter, LineSegmenterBorrowed};
 use typst_library::engine::Engine;
 use typst_library::layout::{Abs, Em};
 use typst_library::model::Linebreaks;
-use typst_library::text::{Lang, TextElem, is_default_ignorable};
+#[cfg(feature = "complex-linebreak")]
+use typst_library::text::Lang;
+#[cfg(feature = "complex-linebreak")]
+use typst_library::text::TextElem;
+use typst_library::text::is_default_ignorable;
+#[cfg(feature = "complex-linebreak")]
 use typst_syntax::link_prefix;
 use typst_utils::Scalar;
+#[cfg(feature = "complex-linebreak")]
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::*;
@@ -35,6 +48,7 @@ const MIN_APPROX_RATIO: f64 = -0.5;
 const BOUND_EPS: f64 = 1e-3;
 
 /// The general line break segmenter.
+#[cfg(feature = "complex-linebreak")]
 static SEGMENTER: LazyLock<LineSegmenterBorrowed> =
     LazyLock::new(|| LineSegmenter::new_lstm(LineBreakOptions::default()));
 
@@ -47,6 +61,7 @@ static SEGMENTER: LazyLock<LineSegmenterBorrowed> =
 /// This can be combined with [`SEGMENTER`] once ICU4X updates the line
 /// segmenter to Unicode 17.0. This will also allow us to remove the `serde`
 /// feature from the dependency.
+#[cfg(feature = "complex-linebreak")]
 static CJ_SEGMENTER: LazyLock<LineSegmenter> = LazyLock::new(|| {
     let blob = typst_assets::icu::ICU_CJ_SEGMENT;
     let cj_provider = BlobDataProvider::try_new_from_static_blob(blob).unwrap();
@@ -58,11 +73,33 @@ static CJ_SEGMENTER: LazyLock<LineSegmenter> = LazyLock::new(|| {
 });
 
 /// The Unicode line break properties for each code point.
-const LINEBREAK_DATA: CodePointMapDataBorrowed<LineBreak> =
-    CodePointMapDataBorrowed::new();
+#[cfg(feature = "complex-linebreak")]
+const LINEBREAK_DATA: CodePointMapDataBorrowed<LineBreak> = CodePointMapDataBorrowed::new();
+
+/// Whether a character forces a line break.
+#[cfg(feature = "complex-linebreak")]
+fn is_mandatory_break(c: char) -> bool {
+    matches!(
+        LINEBREAK_DATA.get(c),
+        LineBreak::MandatoryBreak
+            | LineBreak::CarriageReturn
+            | LineBreak::LineFeed
+            | LineBreak::NextLine
+    )
+}
+
+/// Whether a character forces a line break in the simple line breaker.
+#[cfg(not(feature = "complex-linebreak"))]
+fn is_mandatory_break(c: char) -> bool {
+    matches!(
+        c,
+        '\n' | '\r' | '\u{000B}' | '\u{000C}' | '\u{0085}' | '\u{2028}' | '\u{2029}'
+    )
+}
 
 /// A line break opportunity.
 #[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[cfg_attr(not(feature = "complex-linebreak"), allow(dead_code))]
 pub enum Breakpoint {
     /// Just a normal opportunity (e.g. after a space).
     Normal,
@@ -94,9 +131,8 @@ impl Breakpoint {
             // - `\u{2066}` LTR isolate
             // - `\u{2069}` POP isolate
             Self::Normal => {
-                let trimmed = line.trim_end_matches(|c: char| {
-                    c.is_whitespace() || is_default_ignorable(c)
-                });
+                let trimmed =
+                    line.trim_end_matches(|c: char| c.is_whitespace() || is_default_ignorable(c));
                 Trim {
                     layout: start + trimmed.len(),
                     shaping: start + line.len(),
@@ -105,15 +141,7 @@ impl Breakpoint {
 
             // Trim linebreaks.
             Self::Mandatory => {
-                let trimmed = line.trim_end_matches(|c| {
-                    matches!(
-                        LINEBREAK_DATA.get(c),
-                        LineBreak::MandatoryBreak
-                            | LineBreak::CarriageReturn
-                            | LineBreak::LineFeed
-                            | LineBreak::NextLine
-                    )
-                });
+                let trimmed = line.trim_end_matches(is_mandatory_break);
                 Trim::uniform(start + trimmed.len())
             }
 
@@ -144,16 +172,15 @@ pub struct Trim {
 impl Trim {
     /// Create an instance with equal layout and shaping trim.
     fn uniform(trim: usize) -> Self {
-        Self { layout: trim, shaping: trim }
+        Self {
+            layout: trim,
+            shaping: trim,
+        }
     }
 }
 
 /// Breaks the text into lines.
-pub fn linebreak<'a>(
-    engine: &Engine,
-    p: &'a Preparation<'a>,
-    width: Abs,
-) -> Vec<Line<'a>> {
+pub fn linebreak<'a>(engine: &Engine, p: &'a Preparation<'a>, width: Abs) -> Vec<Line<'a>> {
     match p.config.linebreaks {
         Linebreaks::Simple => linebreak_simple(engine, p, width),
         Linebreaks::Optimized => linebreak_optimized(engine, p, width),
@@ -164,11 +191,7 @@ pub fn linebreak<'a>(
 /// lines greedily, always taking the longest possible line. This may lead to
 /// very unbalanced line, but is fast and simple.
 #[typst_macros::time]
-fn linebreak_simple<'a>(
-    engine: &Engine,
-    p: &'a Preparation<'a>,
-    width: Abs,
-) -> Vec<Line<'a>> {
+fn linebreak_simple<'a>(engine: &Engine, p: &'a Preparation<'a>, width: Abs) -> Vec<Line<'a>> {
     let mut lines = Vec::with_capacity(16);
     let mut start = 0;
     let mut last = None;
@@ -224,11 +247,7 @@ fn linebreak_simple<'a>(
 /// stored in dynamic programming table) is minimal. The final result is simply
 /// the layout determined for the last breakpoint at the end of text.
 #[typst_macros::time]
-fn linebreak_optimized<'a>(
-    engine: &Engine,
-    p: &'a Preparation<'a>,
-    width: Abs,
-) -> Vec<Line<'a>> {
+fn linebreak_optimized<'a>(engine: &Engine, p: &'a Preparation<'a>, width: Abs) -> Vec<Line<'a>> {
     let metrics = CostMetrics::compute(p);
 
     // Determines the exact costs of a likely good layout through Knuth-Plass
@@ -259,7 +278,12 @@ fn linebreak_optimized_bounded<'a>(
     }
 
     // Dynamic programming table.
-    let mut table = vec![Entry { pred: 0, total: 0.0, line: Line::empty(), end: 0 }];
+    let mut table = vec![Entry {
+        pred: 0,
+        total: 0.0,
+        line: Line::empty(),
+        end: 0,
+    }];
 
     let mut active = 0;
     let mut prev_end = 0;
@@ -277,9 +301,7 @@ fn linebreak_optimized_bounded<'a>(
 
             // If the minimum cost we've established for the line is already
             // too much, skip this attempt.
-            if line_lower_bound
-                .is_some_and(|lower| pred.total + lower > upper_bound + BOUND_EPS)
-            {
+            if line_lower_bound.is_some_and(|lower| pred.total + lower > upper_bound + BOUND_EPS) {
                 continue;
             }
 
@@ -320,9 +342,7 @@ fn linebreak_optimized_bounded<'a>(
             // exceeding `bound`. There is one exception: When the line has
             // negative spacing, we can't know for sure, so we don't assign the
             // lower bound in that case.
-            if line_ratio > 0.0
-                && line_lower_bound.is_none()
-                && !attempt.has_negative_width_items()
+            if line_ratio > 0.0 && line_lower_bound.is_none() && !attempt.has_negative_width_items()
             {
                 line_lower_bound = Some(line_cost);
             }
@@ -335,7 +355,12 @@ fn linebreak_optimized_bounded<'a>(
 
             // If this attempt is better than what we had before, take it!
             if best.as_ref().is_none_or(|best| best.total >= total) {
-                best = Some(Entry { pred: pred_index, total, line: attempt, end });
+                best = Some(Entry {
+                    pred: pred_index,
+                    total,
+                    line: attempt,
+                    end,
+                });
             }
         }
 
@@ -505,7 +530,12 @@ fn linebreak_optimized_approximate(
     // computes its exact cost as that gives us a sound upper bound for the
     // proper optimization pass.
     for idx in indices.into_iter().rev() {
-        let Entry { end, breakpoint, unbreakable, .. } = table[idx];
+        let Entry {
+            end,
+            breakpoint,
+            unbreakable,
+            ..
+        } = table[idx];
 
         let attempt = line(engine, p, start..end, breakpoint, Some(&pred));
         let (ratio, line_cost) =
@@ -586,7 +616,11 @@ fn raw_ratio(
     }
 
     // Determine how much stretch or shrink is natural.
-    let adjustability = if delta >= Abs::zero() { stretchability } else { shrinkability };
+    let adjustability = if delta >= Abs::zero() {
+        stretchability
+    } else {
+        shrinkability
+    };
 
     // Observations:
     // - `delta` is negative for a line that needs shrinking and positive for a
@@ -690,6 +724,7 @@ fn raw_cost(
 /// This is an internal instead of an external iterator because it makes the
 /// code much simpler and the consumers of this function don't need the
 /// composability and flexibility of external iteration anyway.
+#[cfg(feature = "complex-linebreak")]
 fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
     let text = p.text;
 
@@ -725,7 +760,9 @@ fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
 
         // Skip breakpoint if there is no char before it. icu4x generates one
         // at offset 0, but we don't want it.
-        let Some(c) = text[..point].chars().next_back() else { continue };
+        let Some(c) = text[..point].chars().next_back() else {
+            continue;
+        };
 
         // Find out whether the last break was mandatory by checking against
         // rules LB4 and LB5, special-casing the end of text according to LB3.
@@ -755,8 +792,7 @@ fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
                 // LTR-ISOLATE could end up as the only character on the
                 // previous line.
                 LineBreak::CombiningMark
-                    if text[point..].starts_with(OBJ_REPLACE)
-                        && last + c.len_utf8() == point =>
+                    if text[point..].starts_with(OBJ_REPLACE) && last + c.len_utf8() == point =>
                 {
                     continue;
                 }
@@ -781,14 +817,59 @@ fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
     }
 }
 
+/// Simple line-break opportunities for the lean equation path.
+///
+/// This deliberately supports only spaces, newlines and hyphens. It does not
+/// implement UAX #14, CJK segmenting or automatic hyphenation.
+#[cfg(not(feature = "complex-linebreak"))]
+fn breakpoints(p: &Preparation, mut f: impl FnMut(usize, Breakpoint)) {
+    let text = p.text;
+
+    if text.is_empty() {
+        f(0, Breakpoint::Mandatory);
+        return;
+    }
+
+    let mut last = 0;
+    for (index, c) in text.char_indices() {
+        let next = index + c.len_utf8();
+        if c == '\n' {
+            if next < text.len() {
+                f(next, Breakpoint::Mandatory);
+            }
+            last = next;
+        } else if c.is_whitespace() {
+            let at_end = next == text.len();
+            let next_is_space = text[next..]
+                .chars()
+                .next()
+                .is_some_and(|next| next.is_whitespace());
+            if !at_end && !next_is_space {
+                f(next, Breakpoint::Normal);
+                last = next;
+            }
+        } else if c == '-' && next < text.len() {
+            f(next, Breakpoint::Normal);
+            last = next;
+        }
+    }
+
+    if last < text.len() {
+        f(text.len(), Breakpoint::Mandatory);
+    }
+}
+
 /// Generate breakpoints for hyphenations within a word.
+#[cfg(feature = "complex-linebreak")]
 fn hyphenations(
     p: &Preparation,
     mut offset: usize,
     word: &str,
     mut f: impl FnMut(usize, Breakpoint),
 ) {
-    let Some(lang) = lang_at(p, offset) else { return };
+    let Some(lang) = lang_at(p, offset) else {
+        return;
+    };
     let count = word.chars().count();
     let end = offset + word.len();
 
@@ -826,6 +907,7 @@ fn hyphenations(
 }
 
 /// Produce linebreak opportunities for a link.
+#[cfg(feature = "complex-linebreak")]
 fn linebreak_link(link: &str, mut f: impl FnMut(usize)) {
     #[derive(PartialEq)]
     enum Class {
@@ -862,7 +944,11 @@ fn linebreak_link(link: &str, mut f: impl FnMut(usize)) {
         // Never before/after opening delimiters.
         if end > 0
             && prev != Class::Open
-            && if class == Class::Other { prev == Class::Other } else { class != prev }
+            && if class == Class::Other {
+                prev == Class::Other
+            } else {
+                class != prev
+            }
         {
             let piece = &link[offset..end];
             if piece.len() < 16 {
@@ -884,19 +970,22 @@ fn linebreak_link(link: &str, mut f: impl FnMut(usize)) {
 }
 
 /// Whether hyphenation is enabled at the given offset.
+#[cfg(feature = "complex-linebreak")]
 fn hyphenate_at(p: &Preparation, offset: usize) -> bool {
     p.config.hyphenate.unwrap_or_else(|| {
         let (_, item) = p.get(offset);
         match item.text() {
-            Some(text) => {
-                text.styles.get(TextElem::hyphenate).unwrap_or(p.config.justify)
-            }
+            Some(text) => text
+                .styles
+                .get(TextElem::hyphenate)
+                .unwrap_or(p.config.justify),
             None => false,
         }
     })
 }
 
 /// The text language at the given offset.
+#[cfg(feature = "complex-linebreak")]
 fn lang_at(p: &Preparation, offset: usize) -> Option<hypher::Lang> {
     let lang = p.config.lang.or_else(|| {
         let (_, item) = p.get(offset);
@@ -923,7 +1012,11 @@ impl CostMetrics {
         Self {
             // When justifying, we may stretch spaces below their natural width.
             min_ratio: if p.config.justify { MIN_RATIO } else { 0.0 },
-            min_approx_ratio: if p.config.justify { MIN_APPROX_RATIO } else { 0.0 },
+            min_approx_ratio: if p.config.justify {
+                MIN_APPROX_RATIO
+            } else {
+                0.0
+            },
             // Approximate hyphen width for estimates.
             approx_hyphen_width: Em::new(0.33).at(p.config.font_size),
             // Costs.
@@ -936,7 +1029,11 @@ impl CostMetrics {
     /// we allow less because otherwise we get an invalid layout fairly often,
     /// which makes our bound useless.
     fn min_ratio(&self, approx: bool) -> f64 {
-        if approx { self.min_approx_ratio } else { self.min_ratio }
+        if approx {
+            self.min_approx_ratio
+        } else {
+            self.min_ratio
+        }
     }
 }
 

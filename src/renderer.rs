@@ -181,7 +181,12 @@ impl TypstRenderer {
     /// Create a renderer using the bundled STIX Two Math face.
     #[cfg(feature = "stix")]
     pub fn with_stix() -> Result<Self, Error> {
-        Self::new([include_bytes!("../assets/STIXTwoMath-Regular.otf").as_slice()])
+        static FONT: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+        let font = FONT.get_or_init(|| {
+            fdeflate::decompress_to_vec(include_bytes!("../assets/STIXTwoMath-Regular.otf.deflate"))
+                .unwrap_or_else(|error| panic!("bundled STIX font is corrupt: {error:?}"))
+        });
+        Self::new([font.as_slice()])
     }
 
     /// The font family selected from the first supplied font.

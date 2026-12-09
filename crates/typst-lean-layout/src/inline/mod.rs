@@ -18,8 +18,8 @@ use typst_library::foundations::{Packed, Smart, StyleChain};
 use typst_library::introspection::{Introspector, Locator, LocatorLink, SplitLocator};
 use typst_library::layout::{Abs, AlignElem, Dir, FixedAlignment, Fragment, Size};
 use typst_library::model::{
-    EnumElem, FirstLineIndent, JustificationLimits, Linebreaks, ListElem, ParElem,
-    ParLine, ParLineMarker, TermsElem,
+    EnumElem, FirstLineIndent, JustificationLimits, Linebreaks, ListElem, ParElem, ParLine,
+    ParLineMarker, TermsElem,
 };
 use typst_library::routines::{Arenas, Pair, RealizationKind};
 use typst_library::text::{Costs, Lang, TextElem};
@@ -33,8 +33,8 @@ use self::line::{Line, apply_shift, commit, line};
 use self::linebreak::{Breakpoint, linebreak};
 use self::prepare::{Preparation, prepare};
 use self::shaping::{
-    BEGIN_PUNCT_PAT, END_PUNCT_PAT, ShapedGlyph, ShapedText, cjk_punct_style,
-    is_of_cj_script, shape_range,
+    BEGIN_PUNCT_PAT, END_PUNCT_PAT, ShapedGlyph, ShapedText, cjk_punct_style, is_of_cj_script,
+    shape_range,
 };
 
 /// Range of a substring of text.
@@ -192,7 +192,11 @@ fn configuration(
         justify,
         justification_limits: shared.get(ParElem::justification_limits),
         linebreaks: base.linebreaks.unwrap_or_else(|| {
-            if justify { Linebreaks::Optimized } else { Linebreaks::Simple }
+            if justify {
+                Linebreaks::Optimized
+            } else {
+                Linebreaks::Simple
+            }
         }),
         first_line_indent: {
             let amount = base.first_line_indent.amount();
@@ -266,6 +270,7 @@ struct ConfigBase {
 }
 
 /// Shared configuration for the whole inline layout.
+#[cfg_attr(not(feature = "complex-linebreak"), allow(dead_code))]
 struct Config {
     /// Whether to justify text.
     justify: bool,

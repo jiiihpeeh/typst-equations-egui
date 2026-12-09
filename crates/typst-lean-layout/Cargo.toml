@@ -37,11 +37,19 @@ path = "src/lib.rs"
 
 [features]
 default = []
-full = ["bibliography", "images"]
+full = ["bibliography", "images", "complex-linebreak"]
 bibliography = []
 images = []
 minimal-rules = []
 chemformula = []
+complex-linebreak = [
+    "dep:hypher",
+    "dep:icu_properties",
+    "dep:icu_provider",
+    "dep:icu_provider_blob",
+    "dep:icu_segmenter",
+    "dep:typst-assets",
+]
 
 [dependencies.az]
 version = "1.2"
@@ -67,20 +75,25 @@ features = ["serde"]
 version = "1"
 
 [dependencies.hypher]
+optional = true
 version = "0.1.4"
 
 [dependencies.icu_properties]
+optional = true
 version = "2.2.0"
 features = ["serde"]
 
 [dependencies.icu_provider]
+optional = true
 version = "2.2.0"
 features = ["sync"]
 
 [dependencies.icu_provider_blob]
+optional = true
 version = "2.2.0"
 
 [dependencies.icu_segmenter]
+optional = true
 version = "2.2.0"
 features = ["serde"]
 
@@ -111,6 +124,7 @@ features = [
 version = "0.25.0"
 
 [dependencies.typst-assets]
+optional = true
 version = "=0.15.1"
 
 [dependencies.typst-library]

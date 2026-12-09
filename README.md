@@ -162,10 +162,10 @@ std::fs::write("equation.png", png.data)?;
 
 ```text
 equation source
-  → wrap in a detached Typst source with an auto-sized page
-  → typst::compile::<PagedDocument>
-  → [full] typst_svg::svg(page) → usvg → SVG paths
-  → [equations] walk page frames → ttf-parser glyph outlines → paths
+  → wrap in a detached Typst source
+  → [equations] eval → direct frame layout (no PagedDocument)
+  → [equations] walk frame → ttf-parser glyph outlines → paths
+  → [full] Typst page → typst_svg → usvg → paths
   → lyon fills/strokes tessellation
   → one egui::Mesh
   → crop, add padding, translate to (0, 0)
@@ -175,11 +175,13 @@ The recorded vector paths are also written back out by `render_svg`; `render_png
 rasterizes the triangle mesh with 4×4 supersampling and encodes it with
 `fdeflate`. Both exports work in the minimal build.
 
-The default `equations` build walks Typst's frames directly. The `full` feature
-restores the SVG backend and the upstream Typst feature set. Either way, glyphs
-are vector outlines and there is no font rasterization after compilation. The
-SVG backend scales coordinates by `0.75` because usvg works in 96-DPI pixels
-while Typst sizes are in points.
+The default `equations` build evaluates the source, lays out one frame directly,
+and walks that frame. It does not construct a `PagedDocument`, uses simple line
+breaking, and stores the bundled STIX font zlib-compressed. The `full` feature
+restores the vendor stack, ICU line breaking, the SVG backend and the upstream
+Typst feature set. Either way, glyphs are vector outlines and there is no font
+rasterization after compilation. The SVG backend scales coordinates by `0.75`
+because usvg works in 96-DPI pixels while Typst sizes are in points.
 
 For the demo equation, both backends produce identical measurements and
 geometry: `238.9×76.0 pt`, baseline `74.0 pt`, `2176` vertices, and a
@@ -234,6 +236,9 @@ These are equation-rendering limitations, not a document-engine roadmap.
 - `chemformula` is not available in the default build. Enable
   `features = ["chemformula"]` to embed the package and re-enable the small set
   of layout pieces it needs.
+- The default lean build uses a simple line breaker (spaces, newlines and
+  hyphens) instead of ICU/UAX #14. Long text, automatic hyphenation and CJK
+  line-breaking should use `features = ["full"]`.
 - `max_width` scales the final vector geometry; it does not re-wrap or
   line-break a formula.
 - Compilation is synchronous and cached. There is no async/worker API yet.
@@ -273,7 +278,7 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 | `basic` / `inline` | default (`equations`, frame) | — | ~14.5 MiB |
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
-| `measure` | default | — | **~7.4 MiB** |
+| `measure` | default | — | **~5.6 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,

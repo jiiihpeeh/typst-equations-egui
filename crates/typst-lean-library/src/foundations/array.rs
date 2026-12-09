@@ -990,7 +990,7 @@ impl Array {
 
                 let mut result = Ok(());
                 let mut vec = self.0.into_iter().enumerate().collect::<Vec<_>>();
-                glidesort::sort_by(&mut vec, |(i, x), (j, y)| {
+                let compare = |(i, x): &(usize, Value), (j, y): &(usize, Value)| {
                     // Because we use booleans for the comparison function, in
                     // order to keep the sort stable, we need to compare in the
                     // right order.
@@ -1031,7 +1031,11 @@ impl Array {
                             }
                         }
                     }
-                });
+                };
+                #[cfg(feature = "glidesort")]
+                glidesort::sort_by(&mut vec, compare);
+                #[cfg(not(feature = "glidesort"))]
+                vec.sort_by(compare);
                 result.map(|()| vec.into_iter().map(|(_, x)| x).collect())
             }
 
@@ -1045,32 +1049,34 @@ impl Array {
 
                 let mut result = Ok(());
                 let mut vec = self.0;
-                glidesort::sort_by(vec.make_mut(), |a, b| {
-                    match (key_of(a.clone()), key_of(b.clone())) {
-                        (Ok(a), Ok(b)) => ops::compare(&a, &b).unwrap_or_else(|err| {
-                            if result.is_ok() {
-                                result = Err(HintedString::from(err).with_hint(match key {
-                                    None => {
-                                        "consider choosing a `key` \
+                let compare = |a: &Value, b: &Value| match (key_of(a.clone()), key_of(b.clone())) {
+                    (Ok(a), Ok(b)) => ops::compare(&a, &b).unwrap_or_else(|err| {
+                        if result.is_ok() {
+                            result = Err(HintedString::from(err).with_hint(match key {
+                                None => {
+                                    "consider choosing a `key` \
                                              or defining the comparison with `by`"
-                                    }
-                                    Some(_) => {
-                                        "consider defining the comparison with `by` \
+                                }
+                                Some(_) => {
+                                    "consider defining the comparison with `by` \
                                              or choosing a different `key`"
-                                    }
-                                }))
-                                .at(span);
-                            }
-                            Ordering::Equal
-                        }),
-                        (Err(e), _) | (_, Err(e)) => {
-                            if result.is_ok() {
-                                result = Err(e);
-                            }
-                            Ordering::Equal
+                                }
+                            }))
+                            .at(span);
                         }
+                        Ordering::Equal
+                    }),
+                    (Err(e), _) | (_, Err(e)) => {
+                        if result.is_ok() {
+                            result = Err(e);
+                        }
+                        Ordering::Equal
                     }
-                });
+                };
+                #[cfg(feature = "glidesort")]
+                glidesort::sort_by(vec.make_mut(), compare);
+                #[cfg(not(feature = "glidesort"))]
+                vec.make_mut().sort_by(compare);
                 result.map(|()| vec.into())
             }
         }
