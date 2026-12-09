@@ -11,6 +11,8 @@ mod auto;
 mod bool;
 mod bytes;
 mod cast;
+#[cfg(feature = "chemformula")]
+pub mod chemformula;
 mod content;
 mod context;
 mod datetime;
@@ -122,6 +124,18 @@ pub(super) fn define(global: &mut Scope, inputs: Dict) {
     global.define_func::<panic>();
     global.define_func::<assert>();
     global.define_func::<eval>();
+    #[cfg(feature = "chemformula")]
+    {
+        global.define_func::<chemformula::chem_parse_reaction>();
+        global.define_func::<chemformula::chem_parse_chem>();
+        global.define_func::<chemformula::chem_position_chem>();
+        global.define_func::<chemformula::chem_parse_arrow>();
+        global.define_func::<chemformula::chem_char_replace>();
+        global.define_func::<chemformula::chem_trim_chars>();
+        global.define_func::<chemformula::chem_trim_substring>();
+        global.define_func::<chemformula::chem_quote_elements>();
+        global.define_func::<chemformula::chem_clean_digits>();
+    }
     #[cfg(feature = "plugin")]
     global.define_func::<plugin>();
     global.define_func::<target>();

@@ -79,6 +79,12 @@ pub fn define(global: &mut Scope) {
     global.define_type::<Dir>();
     global.define_type::<Alignment>();
     global.define_elem::<PageElem>();
+    #[cfg(all(feature = "minimal", not(feature = "full"), feature = "chemformula"))]
+    {
+        global.define_elem::<BoxElem>();
+        global.define_elem::<StackElem>();
+        global.define_elem::<AlignElem>();
+    }
     #[cfg(any(not(feature = "minimal"), feature = "full"))]
     {
         global.define_elem::<PagebreakElem>();

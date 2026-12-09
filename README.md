@@ -83,6 +83,29 @@ cargo run --example svg -- "a^2 + b^2 = c^2"              # print SVG
 cargo run --example export -- "a^2 + b^2 = c^2" equation # write .svg and .png
 ```
 
+## Chemistry with chemformula (optional)
+
+The `chemformula` feature embeds the MIT-licensed
+[`chemformula`](https://typst.app/universe/package/chemformula) package
+(`0.1.3`) and makes its `ch` function available directly in equations:
+
+```rust
+let mut renderer = TypstRenderer::with_stix()?;
+renderer.paint(ui, r#"ch("CO2 + C -> 2 CO")"#, &RenderOptions::default())?;
+```
+
+No `#import "@preview/chemformula..."` is needed, and the embedded package does
+not use the network or filesystem. Enable the feature in `Cargo.toml`:
+
+```toml
+typst-equations-egui = { git = "...", tag = "v0.3.0", features = ["chemformula"] }
+```
+
+The feature is opt-in because chemformula needs a few layout elements that the
+default equation-only build omits. Its regex parser has been replaced with a
+native Rust scanner, so the regex engine is not required. The chemformula-enabled
+build remains essentially the same size as the default lean build.
+
 ## API
 
 - `TypstRenderer::new(fonts)` — raw OpenType/TrueType bytes. The first font is
@@ -182,6 +205,7 @@ pixel-identical screenshot.
 - Recoloring without recompiling.
 - Fit-to-width scaling of the resulting vector geometry.
 - SVG and PNG export of one equation in every build.
+- Optional embedded `chemformula` support via the `chemformula` feature.
 - Direct frame backend by default; optional SVG backend with the `full` feature.
 
 ## Known limitations
@@ -207,6 +231,9 @@ These are equation-rendering limitations, not a document-engine roadmap.
   manifest loading, datetime formatting, rayon-based parallel layout, most
   non-math element functions, and most built-in show rules. Equations that use
   those features should enable `features = ["full"]`.
+- `chemformula` is not available in the default build. Enable
+  `features = ["chemformula"]` to embed the package and re-enable the small set
+  of layout pieces it needs.
 - `max_width` scales the final vector geometry; it does not re-wrap or
   line-break a formula.
 - Compilation is synchronous and cached. There is no async/worker API yet.
@@ -335,3 +362,7 @@ License, included alongside the font.
 The minimal build vendors modified Typst 0.15.1 crates under Apache-2.0. See
 [`vendor/NOTICE.md`](vendor/NOTICE.md) and [`vendor/README.md`](vendor/README.md)
 for attribution and a description of the changes.
+
+The optional `chemformula` feature embeds `@preview/chemformula:0.1.3` under the
+MIT license. Its license and source are in
+[`assets/packages/chemformula/`](assets/packages/chemformula/).

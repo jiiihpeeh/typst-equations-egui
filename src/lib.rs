@@ -34,14 +34,38 @@
 //! Status: 0.1, experimental. The public API is small and will evolve with
 //! Typst's own releases.
 
+#[cfg(feature = "chemformula")]
+mod chemformula;
+#[cfg(feature = "full")]
 mod engine;
+#[cfg(feature = "equations")]
+#[cfg_attr(feature = "full", allow(dead_code))]
+mod engine_lean;
 mod error;
-#[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
+#[cfg(all(
+    feature = "full",
+    any(not(feature = "svg-backend"), feature = "frame-backend")
+))]
 mod frame;
+#[cfg(feature = "equations")]
+#[cfg_attr(feature = "full", allow(dead_code))]
+mod frame_lean;
+#[cfg(all(
+    test,
+    feature = "full",
+    feature = "equations",
+    feature = "stix",
+    feature = "frame-backend"
+))]
+mod parity;
 mod png;
 mod renderer;
 mod svg;
+#[cfg(feature = "full")]
 mod world;
+#[cfg(feature = "equations")]
+#[cfg_attr(feature = "full", allow(dead_code))]
+mod world_lean;
 
 // Re-export the egui version this crate was built against so consumers can
 // avoid a second, incompatible egui in their dependency tree.

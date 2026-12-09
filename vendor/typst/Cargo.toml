@@ -51,6 +51,7 @@ full = [
     "typst-realize/full",
 ]
 html = ["dep:typst-html", "typst-realize/html"]
+chemformula = ["typst-library/chemformula", "typst-layout/chemformula"]
 minimal = ["typst-layout/minimal-rules", "typst-library/minimal"]
 
 [dependencies.arrayvec]

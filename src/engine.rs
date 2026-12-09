@@ -118,6 +118,10 @@ impl Engine {
 
     fn source(&self, math: &str, size_pt: f32, display: bool) -> Source {
         let fonts = self.font_list();
+        #[cfg(feature = "chemformula")]
+        let chemformula = crate::chemformula::prelude();
+        #[cfg(not(feature = "chemformula"))]
+        let chemformula = "";
         // Typst distinguishes block math from inline math by the whitespace
         // inside the dollar signs (and by `math.equation(block:)`). Keep both
         // in sync so `display: false` really uses inline style and baseline.
@@ -130,6 +134,7 @@ impl Engine {
             "#set page(width: auto, height: auto, margin: 0pt)\n\
              #set text(font: {fonts}, size: {size_pt}pt)\n\
              #show math.equation: set text(font: {fonts})\n\
+             {chemformula}\
              {style}{equation}"
         ))
     }

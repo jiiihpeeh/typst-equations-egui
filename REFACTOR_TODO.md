@@ -1,10 +1,31 @@
 # Lean renderer refactor TODO
 
-Status: **planning**. No lean crates have been created yet.
+Status: **Phase 0 complete; Phase 1 backend wiring complete**. The default build
+now uses the lean crate tree under `crates/`; `full` uses the vendor stack.
+Direct math layout without `PagedDocument` is the next Phase 1 step. Optional
+chemformula support works through both crate trees.
 
 Goal: build a dedicated lean equation renderer under `crates/`, using
 `vendor/` as a frozen reference implementation and keeping the current
 `full` build as the parity/debug backend.
+
+## Product goal
+
+This project is **not** a general Typst compiler. Feature parity with Typst is
+not a goal.
+
+The goal is:
+
+- High-quality vector math rendering for GUI applications.
+- One equation or small math fragment at a time.
+- Fast, bounded compilation and a small binary.
+- Correct glyph outlines, math layout, baselines, colors, SVG and PNG.
+- Optional support for a small set of pure-Typst helper packages.
+
+The `full` build exists only as a reference/parity backend for development. It
+can keep features that the lean GUI path intentionally omits. The lean path
+should be optimized for rendering quality and GUI integration, not for document
+compilation.
 
 ## Current baseline
 
@@ -185,32 +206,36 @@ Keep the existing vendor `frame_to_scene` path for the `full` backend.
 
 No size goal. Must preserve the current 7.5 MiB baseline and full tests.
 
-- [ ] Add `[workspace]` to root `Cargo.toml` with `members = [".", "crates/*"]`.
-- [ ] Copy `vendor/typst-library` → `crates/typst-lean-library`.
-- [ ] Copy `vendor/typst-layout` → `crates/typst-lean-layout`.
-- [ ] Copy `vendor/typst-realize` → `crates/typst-lean-realize`.
-- [ ] Copy `vendor/typst-eval` → `crates/typst-lean-eval`.
-- [ ] Copy `vendor/typst` → `crates/typst-lean`.
-- [ ] Rename each package and lib target.
-- [ ] Add dependency aliases so `typst_library` paths resolve inside lean crates.
-- [ ] Keep lean copies otherwise untouched.
-- [ ] Add root optional dependencies for `typst-lean` and vendor `typst`.
-- [ ] Make `full` use the vendor stack; default uses lean.
-- [ ] Add `scripts/lean-diff.sh` to diff lean crates against `vendor/`.
-- [ ] Add `docs/lean-patches.md`.
-- [ ] Add corpus parity harness comparing lean and full:
-  - [ ] measured size
-  - [ ] baseline
-  - [ ] vertex and index counts
-  - [ ] SVG output
-  - [ ] PNG pixels or coverage
-- [ ] Verify default and full builds both pass.
+- [x] Add `[workspace]` to root `Cargo.toml` with `members = ["crates/*"]`
+      (the root package is included automatically).
+- [x] Copy `vendor/typst-library` → `crates/typst-lean-library`.
+- [x] Copy `vendor/typst-layout` → `crates/typst-lean-layout`.
+- [x] Copy `vendor/typst-realize` → `crates/typst-lean-realize`.
+- [x] Copy `vendor/typst-eval` → `crates/typst-lean-eval`.
+- [x] Copy `vendor/typst` → `crates/typst-lean`.
+- [x] Rename each package and lib target.
+- [x] Add dependency aliases so `typst_library` paths resolve inside lean crates.
+- [x] Keep lean copies otherwise untouched except removing HTML wiring from
+      the lean facade and realize crate.
+- [x] Add root optional dependency for `typst-lean` and a `lean` feature.
+- [x] Make `full` use the vendor stack; default uses lean.
+- [x] Add `scripts/lean-diff.sh` to diff lean crates against `vendor/`.
+- [x] Add `docs/lean-patches.md`.
+- [x] Add a vendor/lean frame parity harness:
+  - [x] measured size
+  - [x] baseline
+  - [x] vertex and index counts
+  - [ ] SVG output (covered separately by existing render tests)
+  - [ ] PNG pixels or coverage (covered separately by existing render tests)
+- [x] Verify default and full builds both pass.
+      Default tests, full tests, all-features tests, `cargo check
+      --workspace --all-features`, and the 8 MiB size gate pass.
 
 Acceptance:
 
-- [ ] Default build renders the corpus identically to the current path.
-- [ ] `full` tests pass.
-- [ ] Size remains approximately 7.5 MiB.
+- [x] Default build renders the corpus identically to the previous path.
+- [x] `full` tests pass.
+- [x] Size remains approximately 7.5 MiB (7,826,048 bytes).
 
 ## Phase 1 — Lean compile facade and direct math layout
 
@@ -225,16 +250,21 @@ Estimated saving: **0.3–0.6 MiB**.
 - [ ] Avoid `pages`, `document` and `grid` layout.
 - [ ] If block math still needs flow/region support, isolate the minimum.
 - [ ] Build `LeanOutput` as a neutral draw list.
-- [ ] Switch `src/engine.rs` to the lean backend for non-full builds.
-- [ ] Keep vendor `PagedDocument` path for `full`.
-- [ ] Validate multiline equations, alignment, matrices, cases and limits.
-- [ ] Check cache behavior and first-render performance.
+- [x] Switch the renderer to the lean backend for non-full builds.
+- [x] Keep vendor `PagedDocument` path for `full`.
+- [x] Validate multiline equations, alignment, matrices, cases and limits.
+- [x] Check cache behavior and first-render performance.
 
 Acceptance:
 
-- [ ] Parity harness passes.
+- [x] Parity harness passes for the current frame path.
 - [ ] No dependence on `PagedDocument` in the lean path.
 - [ ] Size gate: **≤ 7.1 MiB**.
+
+Current Phase 1 progress: the lean crates are wired in and the default build uses
+them, but they still compile a `PagedDocument` and then walk its page frame. An
+experimental `typst_lean::compile_frame` exists for the next step, but its
+baseline differs from page layout and it is not used yet.
 
 Decision gate:
 
@@ -382,6 +412,106 @@ Acceptance:
 | Font subset misses glyphs | Coverage tests; keep full font fallback |
 | All-features build gets ambiguous types | Distinct lib names plus dependency aliases |
 | Workspace build/test time grows | Keep lean crates small; cache CI |
+
+## Optional package support: chemformula
+
+Checked against `@preview/chemformula:0.1.3`.
+
+- It is a **pure Typst package**, not a plugin or native extension.
+- MIT licensed, 7.72 kB archive, minimum Typst 0.13.1.
+- It compiles correctly with Typst 0.15.1 (verified with the Typst CLI).
+- It uses the package entrypoint `export.typ`, which imports local package files
+  under `src/`.
+- Upstream relies heavily on:
+  - `eval(..., mode: "math")`
+  - `regex(...)` and the regex overloads of `str.replace`, `str.trim`,
+    `str.starts-with` and `str.ends-with`
+  - `box`, `stack`, `line`, `align` and math `stretch`
+  - `sym`, `text`, `std.type`, arrays/dicts and string helpers
+- The regex parser/helpers have been replaced with a native Rust scanner, so the
+  package no longer requires the regex engine.
+
+Conclusion: **implemented as an opt-in `chemformula` feature**, not part of the
+default lean build.
+
+Implemented work:
+
+- [x] Vendor the package source under `assets/packages/chemformula/`.
+  - `typst.toml`, `export.typ`, `src/*.typ`, README and MIT LICENSE included.
+- [x] Bake it in as a concatenated source prelude instead of adding a package
+      loader:
+  - `src/chemformula.rs` joins `parser.typ` and `chemformula.typ`.
+  - The internal `#import "parser.typ": *` is removed.
+  - `engine.rs` prepends the prelude to the generated equation source.
+  - No package paths, manifest parsing, network or filesystem access.
+- [x] Replace chemformula's regex-based parser and string helpers:
+  - [x] `vendor/typst-library/src/foundations/chemformula.rs` provides native
+        tokenization and string operations.
+  - [x] `assets/packages/chemformula/src/parser.typ` is now a thin wrapper.
+  - [x] `assets/packages/chemformula/src/chemformula.typ` no longer uses regex.
+  - [x] Mirrored the native module into `crates/typst-lean-library/`.
+- [x] Re-enable only the layout/visualize definitions used by chemformula:
+  - `box`, `stack`, `align`
+  - `line` and `stroke`
+- [x] Verify the lean crate tree can compile the embedded package:
+  - `crates/typst-lean/tests/chemformula.rs`
+- [x] `ch(...)` is available directly in equations; no import is required.
+- [x] Add smoke tests for formulae, charges, isotopes, reactions, bonds and
+      states in `tests/chemformula.rs`.
+- [x] Measure the size cost separately.
+
+Measured size:
+
+| build | size |
+| --- | ---: |
+| default lean | 7,826,048 B (7.50 MiB) |
+| `chemformula` | 7,885,152 B (7.52 MiB) |
+
+The feature costs about **+59 KiB**, mostly the restored layout machinery and
+the small native parser. No regex engine is pulled in.
+
+A more general embedded-package mechanism remains future work.
+
+## typed-scores (not compatible with the lean path)
+
+Checked against `@preview/typed-scores:0.7.0`.
+
+Unlike chemformula, this package is **not a small pure-Typst prelude**:
+
+- It ships a **480 kB WASM plugin** (`src/plugin.wasm`) written in Rust.
+  The upstream plugin source is ~209 kB of Rust.
+- It depends on `@preview/cetz:0.5.3` plus `@preview/oxifmt:1.0.0`.
+  CeTZ itself ships a **399 kB WASM core** and uses `regex`.
+- It loads Bravura glyph SVGs with `read(...) + image(bytes(svg))`.
+- The archive is ~322 kB; the expanded Typst source plus assets is ~1.4 MB.
+- It depends on document-level content (`#score(...)`), not a single math
+  expression, and uses CeTZ drawing primitives.
+
+Consequences for this crate:
+
+- The lean path deliberately disables plugins, general loading, images/SVG and
+  most layout/draw primitives. typed-scores needs all of them.
+- The renderer's frame/SVG scene conversion rejects image nodes and many drawing
+  constructs, so embedded Bravura glyphs would need a new vectorization path.
+- The public API renders one equation, not a document. A score needs a new
+  content-rendering entry point.
+
+Decision: **deferred; not planned.** Do not bake typed-scores into the default
+or lean equation path unless it is explicitly requested later.
+
+If ever revisited, a separate `typed-scores` feature would require:
+
+- [ ] Add a raw Typst-content render API (not just `$...$` math).
+- [ ] Embed typed-scores, CeTZ and oxifmt sources plus their WASM files.
+- [ ] Add package file-tree resolution for imports, `read` and `plugin`.
+- [ ] Enable plugin runtime, loading, image/SVG decoding and regex.
+- [ ] Vectorize Bravura SVG glyph images or render them through the full backend.
+- [ ] Add CeTZ draw/layout support to the scene conversion.
+- [ ] Measure size separately; expect a multi-MiB increase.
+
+This is a music-engraving/document-rendering project, not a feature that fits
+the lean equation renderer. The practical option today is to render scores with
+the `full` backend or external Typst, not with the lean path.
 
 ## Recommended order
 

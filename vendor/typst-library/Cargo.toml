@@ -51,6 +51,7 @@ full = [
 ]
 bibliography = []
 minimal = []
+chemformula = []
 images = []
 plugin = ["dep:wasmi"]
 loading = [

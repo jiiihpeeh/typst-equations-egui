@@ -14,7 +14,7 @@ Changes:
 
 - Added features: `full`, `plugin`, `loading`, `lorem`, `bibliography`,
   `images`, `raw-highlighting`, `color-management`, `color-maps`, `regex`,
-  `parallel`, `datetime`, `minimal`.
+  `parallel`, `datetime`, `minimal`, `chemformula`.
 - Made `wasmi`, `ciborium`, `csv`, `serde_json`, `toml`, `lipsum`, `syntect`,
   `two-face` and `moxcms` optional.
 - Gated the `plugin` module, function variant and registration.
@@ -46,6 +46,10 @@ Changes:
 - Added `minimal`: registers only the equation-relevant elements in the global
   scope (foundations, text, page layout, colors and symbols) and omits the
   model, PDF, introspection, shape and text-decoration definitions.
+- Added `chemformula`: re-enables the `box`, `stack`, `align` and `line`
+  definitions used by the embedded chemformula package, and registers the
+  native regex-free parser helpers in
+  `src/foundations/chemformula.rs`.
 - Made `regex`, `regex-syntax` and `rayon` optional; image/SVG dependencies are
   still compiled but linker-collected when unused.
 
@@ -56,9 +60,10 @@ The `full` feature restores upstream behavior and is enabled by
 
 - Upstream: `typst-layout` 0.15.1.
 - Added features: `full` (default off), `bibliography`, `images`,
-  `minimal-rules`.
+  `minimal-rules`, `chemformula`.
 - Added `minimal-rules`, which registers only the equation rule plus the text
-  decoration and raw rules used by the equation renderer.
+  decoration and raw rules used by the equation renderer. With `chemformula`,
+  it also registers the alignment, stack and line rules.
 - Gated the bibliography/citation show rules and the image layout module.
 - This makes bibliography and image decoder code unreachable in minimal builds
   while keeping the upstream rules in full builds.

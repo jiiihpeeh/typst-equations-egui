@@ -28,6 +28,11 @@ use crate::foundations::Scope;
 pub(super) fn define(global: &mut Scope) {
     global.start_category(crate::Category::Visualize);
     global.define_type::<Color>();
+    #[cfg(all(feature = "minimal", not(feature = "full"), feature = "chemformula"))]
+    {
+        global.define_type::<Stroke>();
+        global.define_elem::<LineElem>();
+    }
     #[cfg(any(not(feature = "minimal"), feature = "full"))]
     {
         global.define_type::<Gradient>();

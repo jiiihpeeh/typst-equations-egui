@@ -3,13 +3,25 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use egui::{Color32, Response, Sense, Shape, Ui, Vec2};
 
+#[cfg(feature = "full")]
 use crate::engine::Engine;
+#[cfg(not(feature = "full"))]
+use crate::engine_lean::Engine;
 use crate::error::Error;
-#[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
+#[cfg(all(
+    feature = "full",
+    any(not(feature = "svg-backend"), feature = "frame-backend")
+))]
 use crate::frame::frame_to_scene;
+#[cfg(all(not(feature = "full"), feature = "equations"))]
+use crate::frame_lean::frame_to_scene;
 use crate::png::{PngImage, PngOptions};
 use crate::svg::Scene;
-#[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
+#[cfg(all(
+    feature = "full",
+    feature = "svg-backend",
+    not(feature = "frame-backend")
+))]
 use crate::svg::svg_to_scene;
 
 /// Maximum accepted equation source length in bytes.
@@ -21,7 +33,11 @@ const CACHE_MAX_ENTRIES: usize = 64;
 /// Approximate maximum memory used by cached scenes.
 const CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
 /// SVG pixels are 96 DPI; Typst measurements are in 72 DPI points.
-#[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
+#[cfg(all(
+    feature = "full",
+    feature = "svg-backend",
+    not(feature = "frame-backend")
+))]
 const SVG_TO_POINT_SCALE: f32 = 0.75;
 
 /// Options for one render.
@@ -213,12 +229,20 @@ impl TypstRenderer {
     }
 
     fn scene_inner(&self, math: &str, options: &RenderOptions) -> Result<Scene, Error> {
-        #[cfg(all(feature = "svg-backend", not(feature = "frame-backend")))]
+        #[cfg(all(
+            feature = "full",
+            feature = "svg-backend",
+            not(feature = "frame-backend")
+        ))]
         {
             let output = self.engine.svg(math, options.size_pt, options.display)?;
             svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
         }
-        #[cfg(any(not(feature = "svg-backend"), feature = "frame-backend"))]
+        #[cfg(any(
+            not(feature = "full"),
+            not(feature = "svg-backend"),
+            feature = "frame-backend"
+        ))]
         {
             let (document, baseline) =
                 self.engine

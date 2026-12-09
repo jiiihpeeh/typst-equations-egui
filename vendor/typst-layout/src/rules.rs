@@ -57,6 +57,12 @@ pub fn register_minimal(rules: &mut NativeRuleMap) {
     rules.register(Paged, SMALLCAPS_RULE);
     rules.register(Paged, RAW_RULE);
     rules.register(Paged, RAW_LINE_RULE);
+    #[cfg(feature = "chemformula")]
+    {
+        rules.register(Paged, ALIGN_RULE);
+        rules.register(Paged, STACK_RULE);
+        rules.register(Paged, LINE_RULE);
+    }
     rules.register(Paged, EQUATION_RULE);
 }
 
