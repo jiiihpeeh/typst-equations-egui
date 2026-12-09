@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-09
 
-- Reduced the minimal `release-size` renderer from **9.8 MiB** to **5.6 MiB**
-  (5,812,944 bytes) by feature-gating more of the vendored Typst stack:
+- Reduced the minimal `release-size` renderer from **9.8 MiB** to **5.60 MiB**
+  (5,872,056 bytes) by feature-gating more of the vendored Typst stack:
   - Regex selectors and string regex helpers are omitted from the default
     build. `regex()` returns an error, and regex/text show rules are inert
     there. Font coverage regexes are ignored.
@@ -13,14 +13,14 @@
   - The minimal library registers only the elements needed by equations and a
     reduced built-in show-rule set. Most non-math element functions and rules
     are unavailable unless `full` is enabled.
-- Added an optional `chemformula` feature that embeds the MIT-licensed
+- Added `chemformula` support, enabled by default, that embeds the MIT-licensed
   `@preview/chemformula:0.1.3` package as a source prelude. Equations can call
   `ch(...)` directly without package loading, network access or an explicit
   import. The upstream package's regex-based parser and string helpers were
   replaced with a native Rust scanner, so the regex engine is not required. The
   feature only re-enables the small set of layout/visualize elements chemformula
-  needs. It is off by default; the default lean build remains around 5.6 MiB
-  while the chemformula build is approximately 5.7 MiB.
+  needs. It is enabled by default; the chemformula build is 5.60 MiB and the
+  equations-only build is 5.54 MiB.
 - The default build now uses the lean crate tree and lays out a single frame
   directly, without constructing a `PagedDocument`.
 - The bundled STIX font is stored zlib-compressed and decompressed once at
@@ -33,8 +33,8 @@
   standard library sort and a naive CMYK fallback.
 - Added `scripts/size-extreme.sh`: a nightly `build-std` + immediate-abort build
   with static relocation and ICF. The renderer-only CLI drops from ~5.5 MiB to
-  **4,702,192 B (4.5 MiB)** with identical geometry, or **~3.9 MiB** with
-  `STRIP_EH_FRAME=1`. It is an opt-in CLI mode, not part of the normal library
+  **4,751,656 B (4.5 MiB)** with identical geometry, or **4,157,576 B (~4.0 MiB)**
+  with `STRIP_EH_FRAME=1`. It is an opt-in CLI mode, not part of the normal library
   build.
 - The CI size budget is now **6 MiB**. Equation geometry and the `full` build
   are unchanged.

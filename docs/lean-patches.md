@@ -24,7 +24,7 @@ Intentional lean-only differences are recorded here.
 - Removed the HTML dependency, features and wiring from the lean facade and lean
   realize crates; the copied HTML branches are replaced with no-op lean variants.
 - Set `publish = false` on every lean crate.
-- Mirrored the optional chemformula feature flags, the native regex-free parser
+- Mirrored the chemformula feature flags, the native regex-free parser
   module and the corresponding layout, visualize and rule registrations into
   the lean copies.
 - The lean tree is selected by the root crate for non-`full` builds. `full`

@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "typst-equations-egui"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Experimental Typst equation renderer for egui: compile Typst math to vector egui meshes"
@@ -27,14 +27,14 @@ unsafe_code = "forbid"
 
 [features]
 # Equation-only by default: bundled STIX, lean Typst crates, frame backend.
-default = ["equations"]
+default = ["equations", "chemformula"]
 equations = [
     "stix",
     "minimal",
     "dep:typst-lean",
     "dep:typst-lean-library",
 ]
-# Opt in to the embedded chemformula package and its layout support.
+# Embedded chemformula package and its layout support (enabled by default).
 chemformula = ["equations", "typst?/chemformula", "typst-lean?/chemformula"]
 # Full parity/debug build: vendor Typst features plus the SVG backend.
 full = [

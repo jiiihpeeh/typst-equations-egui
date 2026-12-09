@@ -3,8 +3,7 @@
 Status: **Phase 1 complete; Phase 4 target exceeded; extreme build at 4.5 MiB**.
 The default build uses the lean crate tree, lays out one frame directly without
 a `PagedDocument`, uses simple line breaking, and stores the STIX font
-zlib-compressed. `full` uses the vendor stack. Optional chemformula support
-works through both crate trees.
+zlib-compressed. `full` uses the vendor stack. Chemformula is enabled by default and works through both crate trees.
 
 Goal: build a dedicated lean equation renderer under `crates/`, using
 `vendor/` as a frozen reference implementation and keeping the current
@@ -259,7 +258,7 @@ Acceptance:
 
 - [x] Parity harness passes for the current frame path.
 - [x] No dependence on `PagedDocument` in the lean path.
-- [x] Size gate: **≤ 7.1 MiB** (currently 5,812,944 B / 5.54 MiB).
+- [x] Size gate: **≤ 7.1 MiB** (currently 5,872,056 B / 5.60 MiB default).
 
 Current Phase 1 result: the lean path evaluates the source, realizes it, and
 lays out a single frame through `typst_lean::compile_frame`. The page baseline
@@ -296,7 +295,7 @@ Estimated saving: **0.2–0.4 MiB**.
 Acceptance:
 
 - [ ] Corpus and `full` tests pass.
-- [x] Size gate: **≤ 6.8 MiB** (met at 5.54 MiB).
+- [x] Size gate: **≤ 6.8 MiB** (met at 5.60 MiB default).
 
 ## Phase 3 — Specialized shaping and line breaking
 
@@ -345,7 +344,7 @@ Acceptance:
 
 - [ ] No missing glyphs in corpus.
 - [ ] Missing-glyph behavior documented and tested.
-- [x] Size gate: **≤ 6.0 MiB** (met at 5.54 MiB).
+- [x] Size gate: **≤ 6.0 MiB** (met at 5.60 MiB default).
 
 ## Phase 5 — Optional extreme link mode
 
@@ -362,8 +361,8 @@ Expected additional saving: roughly **1.5 MiB**.
 Acceptance:
 
 - [x] Binary runs and renders correctly (`238.9×76.0 pt`, baseline `74.0 pt`, 2176 vertices).
-- [x] Size recorded separately: **4,702,192 B (4.5 MiB)**, or ~3.9 MiB with
-      `STRIP_EH_FRAME=1`.
+- [x] Size recorded separately: **4,751,656 B (4.5 MiB)**, or 4,157,576 B
+      (~4.0 MiB) with `STRIP_EH_FRAME=1`.
 
 ## Phase 6 — CI, docs and release
 
@@ -393,13 +392,13 @@ Acceptance:
 
 | milestone | estimated size |
 | --- | ---: |
-| current | 5.54 MiB |
+| current | 5.60 MiB |
 | Phase 0: workspace + lean copies | ~7.50 MiB |
 | Phase 1: direct frame layout | ~5.6 MiB (reached) |
-| Phase 2/3/4: lean trims, simple linebreak, compressed font | **5.54 MiB (reached)** |
+| Phase 2/3/4: lean trims, simple linebreak, compressed font | **5.60 MiB (reached)** |
 | Phase 3: simple shaping/linebreak | ~6.0–6.4 MiB |
 | Phase 4: font/data slimming | ~5.3–6.0 MiB |
-| Phase 5: extreme build (build-std + immediate-abort + static/ICF) | **4.5 MiB (3.9 MiB with `STRIP_EH_FRAME=1`)** |
+| Phase 5: extreme build (build-std + immediate-abort + static/ICF) | **4.5 MiB (4.0 MiB with `STRIP_EH_FRAME=1`)** |
 
 ## Risks and mitigations
 
@@ -433,8 +432,7 @@ Checked against `@preview/chemformula:0.1.3`.
 - The regex parser/helpers have been replaced with a native Rust scanner, so the
   package no longer requires the regex engine.
 
-Conclusion: **implemented as an opt-in `chemformula` feature**, not part of the
-default lean build.
+Conclusion: **implemented as a default-on `chemformula` feature**.
 
 Implemented work:
 
@@ -466,8 +464,8 @@ Measured size:
 
 | build | size |
 | --- | ---: |
-| default lean | 5,812,944 B (5.54 MiB) |
-| `chemformula` | 5,872,056 B (5.60 MiB) |
+| default (chemformula) | 5,872,056 B (5.60 MiB) |
+| `--features equations` only | 5,812,944 B (5.54 MiB) |
 
 The feature costs about **+59 KiB**, mostly the restored layout machinery and
 the small native parser. No regex engine is pulled in.

@@ -8,7 +8,7 @@ the full build uses Typst's SVG output. The same vector paths can be exported as
 SVG or rasterized to PNG. There is no browser, web view, KaTeX or bitmap preview
 in the UI path.
 
-Status: **0.3, experimental**. The API is intentionally small and will change
+Status: **0.4, experimental**. The API is intentionally small and will change
 with Typst releases. Native is the supported target; a wasm build has been
 measured experimentally (see [`docs/wasm-experiment.md`](docs/wasm-experiment.md)).
 See [`docs/continuation-plan.md`](docs/continuation-plan.md) for the next
@@ -83,7 +83,7 @@ cargo run --example svg -- "a^2 + b^2 = c^2"              # print SVG
 cargo run --example export -- "a^2 + b^2 = c^2" equation # write .svg and .png
 ```
 
-## Chemistry with chemformula (optional)
+## Chemistry with chemformula
 
 The `chemformula` feature embeds the MIT-licensed
 [`chemformula`](https://typst.app/universe/package/chemformula) package
@@ -95,16 +95,22 @@ renderer.paint(ui, r#"ch("CO2 + C -> 2 CO")"#, &RenderOptions::default())?;
 ```
 
 No `#import "@preview/chemformula..."` is needed, and the embedded package does
-not use the network or filesystem. Enable the feature in `Cargo.toml`:
+not use the network or filesystem. Chemformula is enabled by default:
 
 ```toml
-typst-equations-egui = { git = "...", tag = "v0.3.0", features = ["chemformula"] }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.0" }
 ```
 
-The feature is opt-in because chemformula needs a few layout elements that the
-default equation-only build omits. Its regex parser has been replaced with a
-native Rust scanner, so the regex engine is not required. The chemformula-enabled
-build remains essentially the same size as the default lean build.
+The `chemformula` feature can be disabled by selecting the lean equation feature
+explicitly:
+
+```sh
+cargo build --no-default-features --features equations
+```
+
+Its regex parser has been replaced with a native Rust scanner, so the regex
+engine is not required. The default lean build and the chemformula-enabled build
+are nearly the same size.
 
 ## API
 
@@ -207,7 +213,7 @@ pixel-identical screenshot.
 - Recoloring without recompiling.
 - Fit-to-width scaling of the resulting vector geometry.
 - SVG and PNG export of one equation in every build.
-- Optional embedded `chemformula` support via the `chemformula` feature.
+- Embedded `chemformula` support, enabled by default.
 - Direct frame backend by default; optional SVG backend with the `full` feature.
 
 ## Known limitations
@@ -233,9 +239,8 @@ These are equation-rendering limitations, not a document-engine roadmap.
   manifest loading, datetime formatting, rayon-based parallel layout, most
   non-math element functions, and most built-in show rules. Equations that use
   those features should enable `features = ["full"]`.
-- `chemformula` is not available in the default build. Enable
-  `features = ["chemformula"]` to embed the package and re-enable the small set
-  of layout pieces it needs.
+- Chemformula is enabled by default. Use `--no-default-features --features
+  equations` to build without it.
 - The default lean build uses a simple line breaker (spaces, newlines and
   hyphens) instead of ICU/UAX #14. Long text, automatic hyphenation and CJK
   line-breaking should use `features = ["full"]`.
@@ -281,7 +286,8 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 | `basic` / `inline` | default (`equations`, frame) | — | ~14.5 MiB |
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
-| `measure` | default | — | **~5.5 MiB** |
+| `measure` | default (with chemformula) | — | **~5.6 MiB** |
+| `measure` | `--features equations` only | — | ~5.5 MiB |
 | `measure` | default, extreme build | — | **~4.5 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
@@ -316,7 +322,7 @@ This mode is for size-focused CLI builds; keep the normal release profile when
 you need a panic boundary or conventional unwinding behavior.
 
 For an even smaller CLI, `STRIP_EH_FRAME=1` removes unwind tables after linking.
-That drops the extreme build to roughly **3.9 MiB**, at the cost of backtraces
+That drops the extreme build to roughly **4.0 MiB**, at the cost of backtraces
 and conventional unwinding metadata:
 
 ```sh
@@ -344,7 +350,7 @@ Git dependency uses the same equation-only fork:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.3.0" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.0" }
 ```
 
 The default features are equation-only. Add `features = ["full"]` for the
@@ -393,6 +399,6 @@ The minimal build vendors modified Typst 0.15.1 crates under Apache-2.0. See
 [`vendor/NOTICE.md`](vendor/NOTICE.md) and [`vendor/README.md`](vendor/README.md)
 for attribution and a description of the changes.
 
-The optional `chemformula` feature embeds `@preview/chemformula:0.1.3` under the
-MIT license. Its license and source are in
+The `chemformula` feature (enabled by default) embeds
+`@preview/chemformula:0.1.3` under the MIT license. Its license and source are in
 [`assets/packages/chemformula/`](assets/packages/chemformula/).
