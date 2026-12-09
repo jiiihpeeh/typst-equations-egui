@@ -7,7 +7,7 @@ Status after the `v0.3.0` release.
 - **Post-0.3.0 size cut:** gated raw syntax highlighting, ICC color management,
   regex, preset color maps, package manifests, datetime formatting and rayon
   parallel layout and most non-math library definitions/rules; the minimal
-  renderer is **5.54 MiB**. Details in
+  renderer is **5.54 MiB** (4.5 MiB extreme). Details in
   [`size-reduction-plan.md`](size-reduction-plan.md).
 - **Release hygiene done:** Typst/egui dependencies exact-pinned, `Cargo.lock`
   committed, `vendor/NOTICE.md` added, `publish = false` set, and the merged
@@ -35,7 +35,7 @@ Status after the `v0.3.0` release.
 - **Quality:** `0.01pt` curve flattening, 4× MSAA examples, finite-geometry and
   vertex/index checks, large-size coverage.
 - **Size:** minimal renderer-only CLI (`release-size` + `equations` + frame
-  backend) is **5.54 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
+  backend) is **5.54 MiB** (4.5 MiB extreme). Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
 - **Fork:** four vendored Typst crates (`typst`, `typst-library`,
   `typst-layout`, `typst-realize`), pinned to 0.15.1 with feature gates.
 - **CI:** Linux/macOS/Windows format, clippy, no-default-features check and full

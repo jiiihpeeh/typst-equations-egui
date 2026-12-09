@@ -282,6 +282,7 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
 | `measure` | default | — | **~5.5 MiB** |
+| `measure` | default, extreme build | — | **~4.5 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,
@@ -299,6 +300,27 @@ opt-in size profile:
 
 ```sh
 cargo build --profile release-size --example measure
+```
+
+For the smallest possible native binary, use the extreme build. It requires a
+nightly toolchain with `rust-src`, rebuilds `std` with immediate-abort panics,
+and uses static relocations plus ICF:
+
+```sh
+rustup toolchain install nightly --component rust-src
+scripts/size-extreme.sh
+```
+
+`panic = "immediate-abort"` removes panic formatting and unwinding machinery.
+This mode is for size-focused CLI builds; keep the normal release profile when
+you need a panic boundary or conventional unwinding behavior.
+
+For an even smaller CLI, `STRIP_EH_FRAME=1` removes unwind tables after linking.
+That drops the extreme build to roughly **3.9 MiB**, at the cost of backtraces
+and conventional unwinding metadata:
+
+```sh
+STRIP_EH_FRAME=1 scripts/size-extreme.sh
 ```
 
 `equations` (and therefore the default build) enables the bundled STIX font but

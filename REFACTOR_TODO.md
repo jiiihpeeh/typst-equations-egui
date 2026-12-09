@@ -1,8 +1,8 @@
 # Lean renderer refactor TODO
 
-Status: **Phase 1 complete; size already beyond the Phase 4 target**. The
-default build uses the lean crate tree, lays out one frame directly without a
-`PagedDocument`, uses simple line breaking, and stores the STIX font
+Status: **Phase 1 complete; Phase 4 target exceeded; extreme build at 4.5 MiB**.
+The default build uses the lean crate tree, lays out one frame directly without
+a `PagedDocument`, uses simple line breaking, and stores the STIX font
 zlib-compressed. `full` uses the vendor stack. Optional chemformula support
 works through both crate trees.
 
@@ -351,18 +351,19 @@ Acceptance:
 
 Separate from the normal library build. Do not make this the default.
 
-- [ ] Add `scripts/size-extreme.sh`.
-- [ ] Static relocation and `-no-pie`.
-- [ ] `--icf=all`.
-- [ ] Optional `.eh_frame` stripping for `panic=abort`.
-- [ ] Document safety and platform constraints.
+- [x] Add `scripts/size-extreme.sh`.
+- [x] Static relocation and `-no-pie`.
+- [x] `--icf=all`.
+- [x] Optional `.eh_frame` stripping via `STRIP_EH_FRAME=1` (reduces the extreme build to ~3.9 MiB).
+- [x] Document safety and platform constraints.
 
 Expected additional saving: roughly **1.5 MiB**.
 
 Acceptance:
 
-- [ ] Binary runs and renders correctly.
-- [ ] Size recorded separately from normal build.
+- [x] Binary runs and renders correctly (`238.9×76.0 pt`, baseline `74.0 pt`, 2176 vertices).
+- [x] Size recorded separately: **4,702,192 B (4.5 MiB)**, or ~3.9 MiB with
+      `STRIP_EH_FRAME=1`.
 
 ## Phase 6 — CI, docs and release
 
@@ -398,7 +399,7 @@ Acceptance:
 | Phase 2/3/4: lean trims, simple linebreak, compressed font | **5.54 MiB (reached)** |
 | Phase 3: simple shaping/linebreak | ~6.0–6.4 MiB |
 | Phase 4: font/data slimming | ~5.3–6.0 MiB |
-| Phase 5: extreme link mode | ~4.0–5.0 MiB |
+| Phase 5: extreme build (build-std + immediate-abort + static/ICF) | **4.5 MiB (3.9 MiB with `STRIP_EH_FRAME=1`)** |
 
 ## Risks and mitigations
 

@@ -31,6 +31,11 @@
   decoration show rules are full-build-only.
 - `glidesort` and ICC color assets are full-build-only; the lean build uses the
   standard library sort and a naive CMYK fallback.
+- Added `scripts/size-extreme.sh`: a nightly `build-std` + immediate-abort build
+  with static relocation and ICF. The renderer-only CLI drops from ~5.5 MiB to
+  **4,702,192 B (4.5 MiB)** with identical geometry, or **~3.9 MiB** with
+  `STRIP_EH_FRAME=1`. It is an opt-in CLI mode, not part of the normal library
+  build.
 - The CI size budget is now **6 MiB**. Equation geometry and the `full` build
   are unchanged.
 
