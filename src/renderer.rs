@@ -238,10 +238,16 @@ impl TypstRenderer {
             let output = self.engine.svg(math, options.size_pt, options.display)?;
             svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
         }
-        #[cfg(any(
-            not(feature = "full"),
-            not(feature = "svg-backend"),
-            feature = "frame-backend"
+        #[cfg(all(not(feature = "full"), feature = "equations"))]
+        {
+            let (frame, baseline) =
+                self.engine
+                    .compile_frame(math, options.size_pt, options.display)?;
+            frame_to_scene(&frame, baseline)
+        }
+        #[cfg(all(
+            feature = "full",
+            any(not(feature = "svg-backend"), feature = "frame-backend")
         ))]
         {
             let (document, baseline) =

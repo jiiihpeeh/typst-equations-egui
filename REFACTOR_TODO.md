@@ -1,9 +1,9 @@
 # Lean renderer refactor TODO
 
-Status: **Phase 0 complete; Phase 1 backend wiring complete**. The default build
-now uses the lean crate tree under `crates/`; `full` uses the vendor stack.
-Direct math layout without `PagedDocument` is the next Phase 1 step. Optional
-chemformula support works through both crate trees.
+Status: **Phase 0 complete; Phase 1 direct frame layout complete**. The default
+build uses the lean crate tree and lays out one frame directly, without a
+`PagedDocument`. `full` uses the vendor stack. Optional chemformula support
+works through both crate trees.
 
 Goal: build a dedicated lean equation renderer under `crates/`, using
 `vendor/` as a frozen reference implementation and keeping the current
@@ -241,15 +241,14 @@ Acceptance:
 
 Estimated saving: **0.3–0.6 MiB**.
 
-- [ ] Add `compile_lean` to `crates/typst-lean`.
-- [ ] Evaluate equation source and realize only the math/fragment path.
-- [ ] Call lean math layout directly:
-  - [ ] block equation path
-  - [ ] inline equation path
-- [ ] Avoid `PagedDocument` where possible.
-- [ ] Avoid `pages`, `document` and `grid` layout.
-- [ ] If block math still needs flow/region support, isolate the minimum.
-- [ ] Build `LeanOutput` as a neutral draw list.
+- [x] Add `compile_frame` to `crates/typst-lean` and use it in the lean engine.
+- [x] Evaluate the source and lay it out directly into a frame.
+- [x] Use lean frame layout for block and inline equations.
+  - Direct `math::layout_equation_*` specialization is still future work.
+- [x] Avoid `PagedDocument` in the lean path.
+- [x] Avoid page/document/grid layout in the lean path.
+- [x] Use the existing flow layout with a fixed large region.
+- [ ] Build `LeanOutput` as a neutral draw list. (Currently returns a frame.)
 - [x] Switch the renderer to the lean backend for non-full builds.
 - [x] Keep vendor `PagedDocument` path for `full`.
 - [x] Validate multiline equations, alignment, matrices, cases and limits.
@@ -258,13 +257,14 @@ Estimated saving: **0.3–0.6 MiB**.
 Acceptance:
 
 - [x] Parity harness passes for the current frame path.
-- [ ] No dependence on `PagedDocument` in the lean path.
-- [ ] Size gate: **≤ 7.1 MiB**.
+- [x] No dependence on `PagedDocument` in the lean path.
+- [ ] Size gate: **≤ 7.1 MiB** (currently 7,733,496 B / 7.37 MiB).
 
-Current Phase 1 progress: the lean crates are wired in and the default build uses
-them, but they still compile a `PagedDocument` and then walk its page frame. An
-experimental `typst_lean::compile_frame` exists for the next step, but its
-baseline differs from page layout and it is not used yet.
+Current Phase 1 result: the lean path evaluates the source, realizes it, and
+lays out a single frame through `typst_lean::compile_frame`. The page baseline
+is preserved as `frame.height()`, which matches the previous auto-page
+baseline. Vendor/lean frame parity passes across the corpus. The remaining
+Phase 1 size gate (7.1 MiB) is not yet met.
 
 Decision gate:
 
@@ -464,8 +464,8 @@ Measured size:
 
 | build | size |
 | --- | ---: |
-| default lean | 7,826,048 B (7.50 MiB) |
-| `chemformula` | 7,885,152 B (7.52 MiB) |
+| default lean | 7,733,496 B (7.37 MiB) |
+| `chemformula` | 7,792,504 B (7.43 MiB) |
 
 The feature costs about **+59 KiB**, mostly the restored layout machinery and
 the small native parser. No regex engine is pulled in.

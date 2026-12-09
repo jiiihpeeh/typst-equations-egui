@@ -29,5 +29,6 @@ Intentional lean-only differences are recorded here.
   the lean copies.
 - The lean tree is selected by the root crate for non-`full` builds. `full`
   continues to use the vendor crates.
-- Added experimental `typst_lean::compile_frame` for direct frame layout. It is
-  not used yet; baseline parity with page layout still needs work.
+- Added and use `typst_lean::compile_frame` for direct frame layout. The page
+  baseline is preserved as `frame.height()`, matching the previous auto-page
+  baseline. Vendor/lean frame parity passes across the corpus.

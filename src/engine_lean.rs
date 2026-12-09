@@ -1,8 +1,8 @@
 use typst_lean::LibraryExt;
 use typst_lean::syntax::Source;
-use typst_lean_layout::PagedDocument;
 use typst_lean_library::Library;
 use typst_lean_library::foundations::Bytes;
+use typst_lean_library::layout::{Abs, Axes, Frame, Region, Size};
 use typst_lean_library::text::{Font, FontBook};
 
 use crate::error::Error;
@@ -63,22 +63,27 @@ impl Engine {
         &self.families
     }
 
-    /// Compile one equation and return its document plus baseline.
-    pub(crate) fn compile(
+    /// Lay out the equation directly into a single frame.
+    pub(crate) fn compile_frame(
         &self,
         math: &str,
         size_pt: f32,
         display: bool,
-    ) -> Result<(PagedDocument, f32), Error> {
-        let source = self.source(math, size_pt, display);
+    ) -> Result<(Frame, f32), Error> {
+        let source = self.source(math, size_pt, display, false);
         let world = MathWorld::new(
             self.library.clone(),
             self.book.clone(),
             self.fonts.clone(),
             source,
         );
-        let result = typst_lean::compile::<PagedDocument>(&world);
-        let document = result.output.map_err(|errors| {
+
+        let region = Region::new(
+            Size::new(Abs::pt(10_000.0), Abs::pt(10_000.0)),
+            Axes::new(false, false),
+        );
+        let result = typst_lean::compile_frame(&world, region);
+        let frame = result.output.map_err(|errors| {
             let messages: Vec<String> = errors
                 .iter()
                 .map(|diagnostic| diagnostic.message.to_string())
@@ -89,15 +94,14 @@ impl Engine {
                 Error::Compile(messages.join("; "))
             }
         })?;
-        let page = document
-            .pages()
-            .first()
-            .ok_or_else(|| Error::Compile("Typst produced no pages".to_string()))?;
-        let baseline = page.frame.baseline().to_pt() as f32;
-        Ok((document, baseline))
+
+        // Page layout currently reports the auto-sized page height as the
+        // baseline. Preserve that public metric while using direct frame layout.
+        let baseline = frame.height().to_pt() as f32;
+        Ok((frame, baseline))
     }
 
-    fn source(&self, math: &str, size_pt: f32, display: bool) -> Source {
+    fn source(&self, math: &str, size_pt: f32, display: bool, page: bool) -> Source {
         let fonts = self.font_list();
         #[cfg(feature = "chemformula")]
         let chemformula = crate::chemformula::prelude();
@@ -111,9 +115,13 @@ impl Engine {
         } else {
             ("", format!("${math}$"))
         };
+        let page = if page {
+            "#set page(width: auto, height: auto, margin: 0pt)\n"
+        } else {
+            ""
+        };
         Source::detached(format!(
-            "#set page(width: auto, height: auto, margin: 0pt)\n\
-             #set text(font: {fonts}, size: {size_pt}pt)\n\
+            "{page}#set text(font: {fonts}, size: {size_pt}pt)\n\
              #show math.equation: set text(font: {fonts})\n\
              {chemformula}\
              {style}{equation}"

@@ -32,7 +32,6 @@ equations = [
     "stix",
     "minimal",
     "dep:typst-lean",
-    "dep:typst-lean-layout",
     "dep:typst-lean-library",
 ]
 # Opt in to the embedded chemformula package and its layout support.
@@ -65,7 +64,6 @@ tiny-skia-path = { version = "=0.12.0", optional = true }
 ttf-parser = "=0.25.1"
 typst = { path = "vendor/typst", optional = true }
 typst-lean = { path = "crates/typst-lean", optional = true }
-typst-lean-layout = { path = "crates/typst-lean-layout", optional = true }
 typst-lean-library = { path = "crates/typst-lean-library", optional = true }
 typst-layout = { path = "vendor/typst-layout", optional = true }
 typst-library = { path = "vendor/typst-library", optional = true }

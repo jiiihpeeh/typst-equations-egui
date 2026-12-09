@@ -75,10 +75,9 @@ fn vendor_and_lean_scenes_match() {
         let vendor_scene =
             vendor_frame_to_scene(&vendor_page.frame, vendor_baseline).expect("vendor scene");
 
-        let (lean_document, lean_baseline) =
-            lean.compile(formula, 24.0, true).expect("lean compile");
-        let lean_page = lean_document.pages().first().expect("lean page");
-        let lean_scene = lean_frame_to_scene(&lean_page.frame, lean_baseline).expect("lean scene");
+        let (lean_frame, lean_baseline) =
+            lean.compile_frame(formula, 24.0, true).expect("lean frame");
+        let lean_scene = lean_frame_to_scene(&lean_frame, lean_baseline).expect("lean scene");
 
         assert_same_scene(formula, &vendor_scene, &lean_scene);
     }

@@ -273,7 +273,7 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 | `basic` / `inline` | default (`equations`, frame) | — | ~14.5 MiB |
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
-| `measure` | default | — | **~7.5 MiB** |
+| `measure` | default | — | **~7.4 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,

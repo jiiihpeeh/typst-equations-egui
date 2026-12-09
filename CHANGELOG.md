@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Reduced the minimal `release-size` renderer from **9.8 MiB** to **7.5 MiB**
-  (7,825,032 bytes) by feature-gating more of the vendored Typst stack:
+- Reduced the minimal `release-size` renderer from **9.8 MiB** to **7.4 MiB**
+  (7,733,496 bytes) by feature-gating more of the vendored Typst stack:
   - Regex selectors and string regex helpers are omitted from the default
     build. `regex()` returns an error, and regex/text show rules are inert
     there. Font coverage regexes are ignored.
@@ -19,8 +19,8 @@
   import. The upstream package's regex-based parser and string helpers were
   replaced with a native Rust scanner, so the regex engine is not required. The
   feature only re-enables the small set of layout/visualize elements chemformula
-  needs. It is off by default; the default lean build remains around 7.5 MiB
-  while the chemformula build is approximately 7.52 MiB.
+  needs. It is off by default; the default lean build remains around 7.4 MiB
+  while the chemformula build is approximately 7.43 MiB.
 - The CI size budget is now **8 MiB**. Equation geometry and the `full` build
   are unchanged.
 

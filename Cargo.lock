@@ -3751,7 +3751,6 @@ dependencies = [
  "typst",
  "typst-layout",
  "typst-lean",
- "typst-lean-layout",
  "typst-lean-library",
  "typst-library",
  "typst-svg",
