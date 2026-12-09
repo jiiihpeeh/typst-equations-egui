@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "typst-equations-egui"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.92"
 description = "Experimental Typst equation renderer for egui: compile Typst math to vector egui meshes"
@@ -28,14 +28,9 @@ unsafe_code = "forbid"
 [features]
 # Equation-only by default: bundled STIX, lean Typst crates, frame backend.
 default = ["equations", "chemformula"]
-equations = [
-    "stix",
-    "minimal",
-    "dep:typst-lean",
-    "dep:typst-lean-library",
-]
+equations = ["stix", "minimal"]
 # Embedded chemformula package and its layout support (enabled by default).
-chemformula = ["equations", "typst?/chemformula", "typst-lean?/chemformula"]
+chemformula = ["equations", "typst?/chemformula", "typst-lean/chemformula"]
 # Full parity/debug build: vendor Typst features plus the SVG backend.
 full = [
     "stix",
@@ -51,7 +46,7 @@ svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
 # Forces the direct frame backend while keeping SVG available for parity tests.
 frame-backend = []
 # Enables a reduced built-in rule set for the minimal equation path.
-minimal = ["typst?/minimal", "typst-lean?/minimal"]
+minimal = ["typst?/minimal", "typst-lean/minimal"]
 # Explicitly select the lean backend (the default already does).
 lean = ["equations"]
 
@@ -63,8 +58,8 @@ thiserror = "2"
 tiny-skia-path = { version = "=0.12.0", optional = true }
 ttf-parser = "=0.25.1"
 typst = { path = "vendor/typst", optional = true }
-typst-lean = { path = "crates/typst-lean", optional = true }
-typst-lean-library = { path = "crates/typst-lean-library", optional = true }
+typst-lean = { path = "crates/typst-lean" }
+typst-lean-library = { path = "crates/typst-lean-library" }
 typst-layout = { path = "vendor/typst-layout", optional = true }
 typst-library = { path = "vendor/typst-library", optional = true }
 typst-svg = { path = "vendor/typst-svg", optional = true }

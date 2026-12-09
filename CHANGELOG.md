@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-09
+
+- Fixed the fontless `--no-default-features` library build. The lean backend and
+  its dependencies are now always available, so building without the `equations`
+  feature no longer fails. This does not change default builds or geometry.
+
 ## 0.4.0 — 2026-12-09
 
 - Reduced the minimal `release-size` renderer from **9.8 MiB** to **5.60 MiB**

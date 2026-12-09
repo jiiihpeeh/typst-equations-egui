@@ -1,6 +1,6 @@
 # Continuation plan
 
-Status after the `v0.4.0` release.
+Status after the `v0.4.1` release.
 
 ## Progress
 
@@ -160,7 +160,7 @@ A downstream dependency looks like:
 
 ```toml
 [dependencies]
-typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.0" }
+typst-equations-egui = { git = "https://github.com/jiiihpeeh/typst-equations-egui", tag = "v0.4.1" }
 ```
 
 Use `features = ["full"]` for the upstream + SVG path, or
@@ -242,6 +242,7 @@ Done after the release:
 14. Added a reduced minimal library and rule set; reached **5.54 MiB** (5.60 MiB with chemformula).
 15. Released `v0.4.0` with the lean crate backend, chemformula enabled by
     default and the extreme size build.
+16. Released `v0.4.1` fixing the fontless no-default-features build.
 
 Remaining:
 

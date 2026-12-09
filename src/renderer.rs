@@ -13,7 +13,7 @@ use crate::error::Error;
     any(not(feature = "svg-backend"), feature = "frame-backend")
 ))]
 use crate::frame::frame_to_scene;
-#[cfg(all(not(feature = "full"), feature = "equations"))]
+#[cfg(not(feature = "full"))]
 use crate::frame_lean::frame_to_scene;
 use crate::png::{PngImage, PngOptions};
 use crate::svg::Scene;
@@ -243,7 +243,7 @@ impl TypstRenderer {
             let output = self.engine.svg(math, options.size_pt, options.display)?;
             svg_to_scene(&output.svg, SVG_TO_POINT_SCALE, output.baseline)
         }
-        #[cfg(all(not(feature = "full"), feature = "equations"))]
+        #[cfg(not(feature = "full"))]
         {
             let (frame, baseline) =
                 self.engine

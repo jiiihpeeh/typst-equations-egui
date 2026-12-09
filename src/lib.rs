@@ -38,7 +38,7 @@
 mod chemformula;
 #[cfg(feature = "full")]
 mod engine;
-#[cfg(feature = "equations")]
+#[cfg(any(not(feature = "full"), test))]
 #[cfg_attr(feature = "full", allow(dead_code))]
 mod engine_lean;
 mod error;
@@ -47,7 +47,7 @@ mod error;
     any(not(feature = "svg-backend"), feature = "frame-backend")
 ))]
 mod frame;
-#[cfg(feature = "equations")]
+#[cfg(any(not(feature = "full"), test))]
 #[cfg_attr(feature = "full", allow(dead_code))]
 mod frame_lean;
 #[cfg(all(
@@ -63,7 +63,7 @@ mod renderer;
 mod svg;
 #[cfg(feature = "full")]
 mod world;
-#[cfg(feature = "equations")]
+#[cfg(any(not(feature = "full"), test))]
 #[cfg_attr(feature = "full", allow(dead_code))]
 mod world_lean;
 
