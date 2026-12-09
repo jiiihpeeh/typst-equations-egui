@@ -79,25 +79,28 @@ pub fn define(global: &mut Scope) {
     global.define_type::<Dir>();
     global.define_type::<Alignment>();
     global.define_elem::<PageElem>();
-    global.define_elem::<PagebreakElem>();
-    global.define_elem::<VElem>();
-    global.define_elem::<HElem>();
-    global.define_elem::<BoxElem>();
-    global.define_elem::<BlockElem>();
-    global.define_elem::<StackElem>();
-    global.define_elem::<GridElem>();
-    global.define_elem::<ColumnsElem>();
-    global.define_elem::<ColbreakElem>();
-    global.define_elem::<PlaceElem>();
-    global.define_elem::<AlignElem>();
-    global.define_elem::<PadElem>();
-    global.define_elem::<RepeatElem>();
-    global.define_elem::<MoveElem>();
-    global.define_elem::<ScaleElem>();
-    global.define_elem::<RotateElem>();
-    global.define_elem::<SkewElem>();
-    global.define_elem::<HideElem>();
-    global.define_func::<measure>();
-    global.define_func::<layout>();
+    #[cfg(any(not(feature = "minimal"), feature = "full"))]
+    {
+        global.define_elem::<PagebreakElem>();
+        global.define_elem::<VElem>();
+        global.define_elem::<HElem>();
+        global.define_elem::<BoxElem>();
+        global.define_elem::<BlockElem>();
+        global.define_elem::<StackElem>();
+        global.define_elem::<GridElem>();
+        global.define_elem::<ColumnsElem>();
+        global.define_elem::<ColbreakElem>();
+        global.define_elem::<PlaceElem>();
+        global.define_elem::<AlignElem>();
+        global.define_elem::<PadElem>();
+        global.define_elem::<RepeatElem>();
+        global.define_elem::<MoveElem>();
+        global.define_elem::<ScaleElem>();
+        global.define_elem::<RotateElem>();
+        global.define_elem::<SkewElem>();
+        global.define_elem::<HideElem>();
+        global.define_func::<measure>();
+        global.define_func::<layout>();
+    }
     global.reset_category();
 }

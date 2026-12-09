@@ -1,7 +1,7 @@
 # Size reduction plan: equation-only Typst
 
 Status: proposal, partially implemented. The minimal equation-only build is now
-8.3 MiB; the historical baseline below is kept for context.
+7.5 MiB; the historical baseline below is kept for context.
 
 ## Current baseline
 
@@ -96,8 +96,11 @@ Takeaways:
 - **2026-12-08 — Phase 5c (post-0.3.0):** gated the regex engine (selectors,
   string regex helpers and font coverage), preset color maps, rayon-based
   parallel layout, package manifest parsing and datetime formatting/parsing.
-  Minimal `measure`: 9.8 MiB → **8.3 MiB** (8,666,016 bytes). The CI budget is
-  now **9 MiB**.
+  Minimal `measure`: 9.8 MiB → **8.3 MiB** (8,666,016 bytes).
+- **2026-12-09 — Phase 5d:** added a reduced minimal library and built-in rule
+  set. Only equation-relevant elements are registered, and the rule map keeps
+  the equation and text decoration/raw rules. Minimal `measure`: 8.3 MiB →
+  **7.5 MiB** (7,824,856 bytes). The CI budget is now **8 MiB**.
 - **Target C (< 10 MiB) reached and exceeded.** Default and `full`
   tests/clippy pass, and equation geometry is unchanged. Remaining stretch
   options are ICU/hyphenation data and a math-only layout path (higher risk).

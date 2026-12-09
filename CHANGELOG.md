@@ -2,15 +2,18 @@
 
 ## Unreleased
 
-- Reduced the minimal `release-size` renderer from **9.8 MiB** to **8.3 MiB**
-  (8,666,016 bytes) by feature-gating more of the vendored Typst stack:
+- Reduced the minimal `release-size` renderer from **9.8 MiB** to **7.5 MiB**
+  (7,824,856 bytes) by feature-gating more of the vendored Typst stack:
   - Regex selectors and string regex helpers are omitted from the default
     build. `regex()` returns an error, and regex/text show rules are inert
     there. Font coverage regexes are ignored.
   - Preset `color.map` gradients are omitted (the module is empty).
   - Package manifest parsing, datetime formatting/TOML datetime parsing and
     rayon-based parallel layout are omitted by default.
-- The CI size budget is now **9 MiB**. Equation geometry and the `full` build
+  - The minimal library registers only the elements needed by equations and a
+    reduced built-in show-rule set. Most non-math element functions and rules
+    are unavailable unless `full` is enabled.
+- The CI size budget is now **8 MiB**. Equation geometry and the `full` build
   are unchanged.
 
 ## 0.3.0 — 2026-12-08

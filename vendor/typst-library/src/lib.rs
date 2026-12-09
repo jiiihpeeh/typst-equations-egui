@@ -335,16 +335,19 @@ fn global(
     let mut global = Scope::deduplicating();
 
     self::foundations::define(&mut global, inputs);
+    #[cfg(any(not(feature = "minimal"), feature = "full"))]
     self::model::define(&mut global, features);
     self::text::define(&mut global);
     self::layout::define(&mut global);
     self::visualize::define(&mut global);
+    #[cfg(any(not(feature = "minimal"), feature = "full"))]
     self::introspection::define(&mut global);
     #[cfg(feature = "loading")]
     self::loading::define(&mut global);
     self::symbols::define(&mut global);
 
     global.define("math", math);
+    #[cfg(any(not(feature = "minimal"), feature = "full"))]
     global.define("pdf", self::pdf::module(features));
     if features.is_enabled(Feature::Html) {
         global.define("html", (routines.html_module)());

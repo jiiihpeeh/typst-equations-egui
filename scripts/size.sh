@@ -5,7 +5,7 @@
 #   scripts/size.sh                                  # default features
 #   FEATURES=equations scripts/size.sh               # minimal equation build
 #   PROFILE=release FEATURES=equations scripts/size.sh
-#   MAX_BYTES=9437184 FEATURES=equations scripts/size.sh  # fail above 9 MiB
+#   MAX_BYTES=8388608 FEATURES=equations scripts/size.sh  # fail above 8 MiB
 #   EXAMPLE=svg scripts/size.sh                       # default build
 #   EXAMPLE=svg FEATURES=full scripts/size.sh         # full/SVG-backend build
 set -euo pipefail

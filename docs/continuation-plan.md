@@ -6,13 +6,14 @@ Status after the `v0.3.0` release.
 
 - **Post-0.3.0 size cut:** gated raw syntax highlighting, ICC color management,
   regex, preset color maps, package manifests, datetime formatting and rayon
-  parallel layout; the minimal renderer is **8.3 MiB**. Details in
+  parallel layout and most non-math library definitions/rules; the minimal
+  renderer is **7.5 MiB**. Details in
   [`size-reduction-plan.md`](size-reduction-plan.md).
 - **Release hygiene done:** Typst/egui dependencies exact-pinned, `Cargo.lock`
   committed, `vendor/NOTICE.md` added, `publish = false` set, and the merged
   `size-reduction` branch deleted.
 - **CI hardening done:** CI now runs full + `equations` clippy/tests, docs with
-  warnings denied, and a Linux release-size **9 MiB size budget** using
+  warnings denied, and a Linux release-size **8 MiB size budget** using
   `scripts/size.sh`.
 - **Frame/SVG parity done:** `frame-backend` forces the direct backend while
   keeping SVG available. A unit test compares size, baseline and vertex count
@@ -34,7 +35,7 @@ Status after the `v0.3.0` release.
 - **Quality:** `0.01pt` curve flattening, 4× MSAA examples, finite-geometry and
   vertex/index checks, large-size coverage.
 - **Size:** minimal renderer-only CLI (`release-size` + `equations` + frame
-  backend) is **8.3 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
+  backend) is **7.5 MiB**. Full `svg` CLI is ~23 MiB; full eframe demos ~30 MiB.
 - **Fork:** four vendored Typst crates (`typst`, `typst-library`,
   `typst-layout`, `typst-realize`), pinned to 0.15.1 with feature gates.
 - **CI:** Linux/macOS/Windows format, clippy, no-default-features check and full
@@ -49,12 +50,12 @@ Status after the `v0.3.0` release.
 
 - [x] **Distribution:** chosen **Git-distributed minimal build + upstreaming**.
   The vendored Typst crates are now direct path dependencies, so a Git consumer
-  actually gets the 8.3 MiB fork rather than upstream Typst. `publish = false`
+  actually gets the 7.5 MiB fork rather than upstream Typst. `publish = false`
   remains until the forks can be upstreamed or published under new names.
 - [x] **Reproducibility:** dependencies exact-pinned, `Cargo.lock` committed,
   `--locked` used in CI.
 - [x] **CI:** fontless check, default/equations clippy/tests, full/SVG tests,
-  all-features parity tests, docs, and a 9 MiB size budget.
+  all-features parity tests, docs, and an 8 MiB size budget.
 - [x] **Defaults:** `default = ["equations"]`; `full` restores upstream + SVG.
 - [x] **Quality parity:** corpus-wide frame/SVG parity test compares size,
   baseline and vertex count.
@@ -70,7 +71,7 @@ Status after the `v0.3.0` release.
 ## Milestone: 0.2.0 “equation-first and reproducible” — met
 
 1. [x] Default build is the equation-only frame backend (11.5 MiB at 0.2.0,
-   now 8.3 MiB).
+   now 7.5 MiB).
 2. [x] Typst fork is exact-pinned and reproducible.
 3. [x] CI covers default/equations, full and all-features, docs and size.
 4. [x] Frame/SVG parity is tested across the corpus.
@@ -105,7 +106,7 @@ Add these steps:
 - A Linux-only size job:
   - build `--profile release-size --no-default-features --features equations
     --example measure`
-  - fail above a small budget, e.g. **9 MiB**
+  - fail above a small budget, e.g. **8 MiB**
   - print exact bytes/MiB
 - Use `--locked` for cargo commands.
 
@@ -175,7 +176,9 @@ fontless minimal build.
   naive CMYK→sRGB fallback. **−0.26 MiB** (10.52 MB → 10.25 MB).
 - [x] Gate regex, preset color maps, package manifests, datetime formatting and
   rayon parallel layout. **−1.44 MiB** (10.25 MB → 8.67 MB).
-- [x] Result: `measure` is **8.3 MiB (8,666,016 bytes)**, under the 9 MiB
+- [x] Add a reduced minimal library and built-in rule set. **−0.84 MiB**
+  (8.67 MB → 7.82 MB).
+- [x] Result: `measure` is **7.5 MiB (7,824,856 bytes)**, under the 8 MiB
   budget, with default tests/clippy and full-build parity intact.
 - Deferred: ICU line-breaking/hyphenation and a math-only layout path. Both are
   higher risk than the remaining size benefit.
@@ -206,7 +209,7 @@ fontless minimal build.
 1. **Default build:** `equations` — done.
 2. **Distribution:** Git-distributed minimal with direct vendored path
    dependencies, and upstream feature gates in parallel — done.
-3. **Size stretch:** done; sub-9 MiB reached at 8.3 MiB.
+3. **Size stretch:** done; sub-8 MiB reached at 7.5 MiB.
 4. **Wasm:** experiment completed after 0.2.0; integration deferred.
 
 ## Immediate next actions
@@ -235,6 +238,7 @@ Done after the release:
 12. Released `v0.3.0` with SVG/PNG export in every build.
 13. Gated regex, color maps, package manifests, datetime formatting and rayon;
     reached **8.3 MiB**.
+14. Added a reduced minimal library and rule set; reached **7.5 MiB**.
 
 Remaining:
 

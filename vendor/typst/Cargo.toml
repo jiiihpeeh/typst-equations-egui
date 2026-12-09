@@ -51,6 +51,7 @@ full = [
     "typst-realize/full",
 ]
 html = ["dep:typst-html", "typst-realize/html"]
+minimal = ["typst-layout/minimal-rules", "typst-library/minimal"]
 
 [dependencies.arrayvec]
 version = "0.7.4"

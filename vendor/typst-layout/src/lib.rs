@@ -23,3 +23,5 @@ pub use self::flow::{layout_fragment, layout_frame};
 pub use self::introspect::PagedIntrospector;
 pub use self::pages::{layout_document, layout_document_for_bundle};
 pub use self::rules::register;
+#[cfg(all(feature = "minimal-rules", not(feature = "full")))]
+pub use self::rules::register_minimal;

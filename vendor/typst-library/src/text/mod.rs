@@ -60,18 +60,21 @@ pub(super) fn define(global: &mut Scope) {
     global.define_elem::<TextElem>();
     global.define_elem::<LinebreakElem>();
     global.define_elem::<SmartQuoteElem>();
-    global.define_elem::<SubElem>();
-    global.define_elem::<SuperElem>();
-    global.define_elem::<UnderlineElem>();
-    global.define_elem::<OverlineElem>();
-    global.define_elem::<StrikeElem>();
-    global.define_elem::<HighlightElem>();
-    global.define_elem::<SmallcapsElem>();
     global.define_elem::<RawElem>();
-    global.define_func::<lower>();
-    global.define_func::<upper>();
-    #[cfg(feature = "lorem")]
-    global.define_func::<lorem>();
+    #[cfg(any(not(feature = "minimal"), feature = "full"))]
+    {
+        global.define_elem::<SubElem>();
+        global.define_elem::<SuperElem>();
+        global.define_elem::<UnderlineElem>();
+        global.define_elem::<OverlineElem>();
+        global.define_elem::<StrikeElem>();
+        global.define_elem::<HighlightElem>();
+        global.define_elem::<SmallcapsElem>();
+        global.define_func::<lower>();
+        global.define_func::<upper>();
+        #[cfg(feature = "lorem")]
+        global.define_func::<lorem>();
+    }
     global.reset_category();
 }
 

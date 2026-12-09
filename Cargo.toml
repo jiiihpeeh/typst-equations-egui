@@ -24,7 +24,7 @@ unsafe_code = "forbid"
 [features]
 # Equation-only by default: bundled STIX, minimal Typst, direct frame backend.
 default = ["equations"]
-equations = ["stix"]
+equations = ["stix", "minimal"]
 # Full parity/debug build: upstream Typst features plus the SVG backend.
 full = ["stix", "full-typst", "svg-backend"]
 stix = []
@@ -32,6 +32,8 @@ full-typst = ["typst/full"]
 svg-backend = ["dep:typst-svg", "dep:usvg", "dep:tiny-skia-path"]
 # Forces the direct frame backend while keeping SVG available for parity tests.
 frame-backend = []
+# Enables a reduced built-in rule set for the minimal equation path.
+minimal = ["typst/minimal"]
 
 [dependencies]
 egui = { version = "=0.36.2", default-features = false }

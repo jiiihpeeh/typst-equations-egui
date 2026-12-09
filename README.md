@@ -204,8 +204,9 @@ These are equation-rendering limitations, not a document-engine roadmap.
   restored by `features = ["full"]`.
 - The default build also omits regex selectors and string regex helpers (so
   regex/text show rules are inert), preset `color.map` gradients, package
-  manifest loading, datetime formatting, and rayon-based parallel layout.
-  Equations that use those features should enable `features = ["full"]`.
+  manifest loading, datetime formatting, rayon-based parallel layout, most
+  non-math element functions, and most built-in show rules. Equations that use
+  those features should enable `features = ["full"]`.
 - `max_width` scales the final vector geometry; it does not re-wrap or
   line-break a formula.
 - Compilation is synchronous and cached. There is no async/worker API yet.
@@ -242,18 +243,19 @@ Example binary sizes with `strip`, fat LTO and `codegen-units = 1`:
 
 | binary | features | `release` | `release-size` |
 | --- | --- | --- | --- |
-| `basic` / `inline` | default (`equations`, frame) | — | ~15.3 MiB |
+| `basic` / `inline` | default (`equations`, frame) | — | ~14.5 MiB |
 | `basic` / `inline` | `full` (SVG) | ~39 MiB | ~29.2 MiB |
 | `svg` | `full` | ~31 MiB | ~22.9 MiB |
-| `measure` | default | — | **~8.3 MiB** |
+| `measure` | default | — | **~7.5 MiB** |
 
 The Typst compiler dominates the binary. Without fat LTO the full examples are
 ~45 MiB and ~36 MiB. The minimal build removes the HTML, bibliography, image,
 plugin, general-loader, SVG, raw-highlighting and ICC color-management stacks
 from the equation path. It also omits the regex engine, preset color maps,
-datetime formatting, package manifest parsing and rayon-based parallel layout.
-The remaining size is mostly core Typst, font shaping, ICU text data and the
-standard library. A wasm build of the equation-only path was measured after
+datetime formatting, package manifest parsing, rayon-based parallel layout, most
+non-math element definitions, and the full built-in rule set. The remaining
+size is mostly core Typst math, text shaping, font outlines, page layout for the
+auto-sized equation page, and the standard library. A wasm build of the equation-only path was measured after
 0.2.0 (before these size cuts): 8.8 MiB optimized module and ~8 MiB linear
 memory under Node; see [`docs/wasm-experiment.md`](docs/wasm-experiment.md).
 
@@ -267,8 +269,9 @@ cargo build --profile release-size --example measure
 `equations` (and therefore the default build) enables the bundled STIX font but
 leaves out the full Typst document stack: HTML export, bibliography/citations,
 images, plugins, general data loading, raw syntax highlighting, ICC color
-management, regex helpers, preset color maps and the SVG round-trip. It renders
-directly from Typst frames to egui
+management, regex helpers, preset color maps, most non-math element functions
+and built-in rules, and the SVG round-trip. It renders directly from Typst
+frames to egui
 meshes. `measure` is a renderer-only CLI used for size and geometry checks.
 `full` restores all of these for parity and debugging.
 

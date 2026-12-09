@@ -39,6 +39,7 @@ default = []
 full = ["bibliography", "images"]
 bibliography = []
 images = []
+minimal-rules = []
 
 [dependencies.az]
 version = "1.2"

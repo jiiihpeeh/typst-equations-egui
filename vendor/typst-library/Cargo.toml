@@ -50,6 +50,7 @@ full = [
     "datetime",
 ]
 bibliography = []
+minimal = []
 images = []
 plugin = ["dep:wasmi"]
 loading = [

@@ -338,6 +338,9 @@ fn no_html_span_filled(
 static ROUTINES: LazyLock<Routines> = LazyLock::new(|| Routines {
     rules: || {
         let mut rules = NativeRuleMap::new();
+        #[cfg(all(feature = "minimal", not(feature = "full")))]
+        typst_layout::register_minimal(&mut rules);
+        #[cfg(any(not(feature = "minimal"), feature = "full"))]
         typst_layout::register(&mut rules);
         #[cfg(feature = "html")]
         typst_html::register(&mut rules);
